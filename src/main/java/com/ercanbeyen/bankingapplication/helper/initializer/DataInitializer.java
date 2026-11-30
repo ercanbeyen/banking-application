@@ -42,11 +42,13 @@ public class DataInitializer {
     public void createRolesAndPermissions() {
         Permission manageEntityPermission = permissionService.createPermission(EPermission.MANAGE_ENTITY.toString());
         Permission approveBranchOrderPermission = permissionService.createPermission(EPermission.APPROVE_BRANCH_ORDER.toString());
+        Permission writeDataPermission = permissionService.createPermission(EPermission.WRITE_DATA.toString());
         Permission readDataPermission = permissionService.createPermission(EPermission.READ_DATA.toString());
 
-        roleService.createRole(new CreateRoleRequest(ERole.ADMIN, Set.of(manageEntityPermission, approveBranchOrderPermission, readDataPermission)));
-        roleService.createRole(new CreateRoleRequest(ERole.MANAGER, Set.of(approveBranchOrderPermission, readDataPermission)));
-        roleService.createRole(new CreateRoleRequest(ERole.TELLER, Set.of(readDataPermission)));
+        roleService.createRole(new CreateRoleRequest(ERole.ADMIN, Set.of(manageEntityPermission, approveBranchOrderPermission, writeDataPermission, readDataPermission)));
+        roleService.createRole(new CreateRoleRequest(ERole.MANAGER, Set.of(approveBranchOrderPermission, writeDataPermission, readDataPermission)));
+        roleService.createRole(new CreateRoleRequest(ERole.TELLER, Set.of(writeDataPermission, readDataPermission)));
+        roleService.createRole(new CreateRoleRequest(ERole.PERSONAL_BANKER, Set.of(readDataPermission)));
         roleService.createRole(new CreateRoleRequest(ERole.USER, Set.of()));
 
         log.warn("{}s and {}s are created!", Entity.ROLE.getValue(), Entity.PERMISSION.getValue());
