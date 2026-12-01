@@ -221,8 +221,8 @@ public class BranchOrderServiceImpl implements BranchOrderService {
         BranchOrderStatus status = BranchOrderStatus.PENDING;
 
         Optional.ofNullable(file).ifPresentOrElse(petitionRequest -> {
-                    String customFileName = customer.getFullName() + " " + request.activityType().getValue() + " " + Entity.BRANCH_ORDER.getValue() + " on " + LocalDate.now(ZoneId.systemDefault());
-                    FileUploadRequest fileUploadRequest = FileUtil.createFileUploadRequest(petitionRequest, customFileName);
+                    String fileName = customer.getFullName() + " " + request.activityType().getValue() + " " + Entity.BRANCH_ORDER.getValue() + " on " + LocalDate.now(ZoneId.systemDefault());
+                    FileUploadRequest fileUploadRequest = FileUtil.createFileUploadRequest(petitionRequest, fileName);
                     fileService.saveFile(fileUploadRequest)
                             .thenAccept(petition -> {
                                 branchOrder.setCustomer(customer);

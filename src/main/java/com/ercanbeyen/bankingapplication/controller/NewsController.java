@@ -5,6 +5,7 @@ import com.ercanbeyen.bankingapplication.constant.enums.NewsType;
 import com.ercanbeyen.bankingapplication.dto.CustomerDto;
 import com.ercanbeyen.bankingapplication.dto.NewsDto;
 import com.ercanbeyen.bankingapplication.dto.response.MessageResponse;
+import com.ercanbeyen.bankingapplication.security.util.UserDetailsUtil;
 import com.ercanbeyen.bankingapplication.service.CustomerService;
 import com.ercanbeyen.bankingapplication.service.EmailService;
 import com.ercanbeyen.bankingapplication.service.NewsService;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,6 +47,8 @@ public class NewsController {
         List<NewsDto> newsDtos = newsService.getNews(ids);
 
         CustomerDto recipientCustomer = customerService.getCustomerByNationalId(customerNationalId);
+        UserDetails userDetails = UserDetailsUtil.getUserDetailsOfLoggedInUser();
+        CustomerDto senderCustomer = customerService.getCustomerByNationalId(userDetails.getUsername());
 
         String subject = Entity.NEWS.getValue();
         String body = """
@@ -52,13 +56,23 @@ public class NewsController {
                 Link: <a href=%s>%s</a>
                 """;
 
+        String footer = """
+                <br><br>
+                <footer>
+                    Best regards,<br>
+                    %s
+                </footer>
+                """;
+
         newsDtos.forEach(newsDto -> emailService.sendEmail(
+                senderCustomer.getEmail(),
                 recipientCustomer.getEmail(),
                 subject,
                 String.format(
-                        EmailUtil.constructContent(recipientCustomer.getFullName(), body),
+                        EmailUtil.constructContent(recipientCustomer.getFullName(), body, footer),
                         newsDto.getUrl(),
-                        newsDto.getTitle()
+                        newsDto.getTitle(),
+                        senderCustomer.getFullName()
                 )
         ));
 

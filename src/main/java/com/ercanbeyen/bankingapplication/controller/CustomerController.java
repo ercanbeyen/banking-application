@@ -260,6 +260,7 @@ public class CustomerController extends BaseController<CustomerDto, CustomerFilt
         AttachmentFile attachmentFile = AttachmentFile.FINANCIAL_STATUS_REPORT;
 
         emailService.sendEmail(
+                null,
                 email,
                 attachmentFile.getValue(),
                 AccountActivityUtil.getAttachmentFileName(Integer.toString(id), attachmentFile, AttachmentFile.Format.PDF),

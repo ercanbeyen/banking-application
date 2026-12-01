@@ -20,13 +20,13 @@ public class FileUtil {
     public final String APPLICATION_DOC_VALUE = "application/msword";
     public final String APPLICATION_DOCX_VALUE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-    public FileUploadRequest createFileUploadRequest(MultipartFile request, String customFileName) {
+    public FileUploadRequest createFileUploadRequest(MultipartFile request, String fileName) {
         checkFile(request);
 
         try {
             byte[] data = request.getBytes();
-            String name = Optional.ofNullable(customFileName).isPresent()
-                    ? customFileName + "." + getFileExtension(request.getContentType()) // file extension is added
+            String name = Optional.ofNullable(fileName).isPresent()
+                    ? fileName + "." + getFileExtension(request.getContentType()) // file extension is added
                     : request.getOriginalFilename();
             return new FileUploadRequest(name, request.getContentType(), data);
         } catch (IOException exception) {

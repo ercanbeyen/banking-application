@@ -74,6 +74,7 @@ public class AccountActivityController {
         AttachmentFile attachmentFile = AttachmentFile.RECEIPT;
 
         emailService.sendEmail(
+                null,
                 email,
                 attachmentFile.getValue(),
                 AccountActivityUtil.getAttachmentFileName(id, attachmentFile, AttachmentFile.Format.PDF),

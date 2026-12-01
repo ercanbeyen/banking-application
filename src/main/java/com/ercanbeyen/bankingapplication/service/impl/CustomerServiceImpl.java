@@ -124,8 +124,9 @@ public class CustomerServiceImpl implements CustomerService {
 
         if (!currentEmail.equals(nextEmail)) {
             customer.setEmail(nextEmail);
-            String content = EmailUtil.constructContent(customer.getFullName(), "Your email is successfully updated! &#x1F44D;");
+            String content = EmailUtil.constructContent(customer.getFullName(), "Your email is successfully updated! &#x1F44D;", null);
             emailService.sendEmail(
+                    null,
                     nextEmail,
                     "Email Update",
                     content
@@ -143,6 +144,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerDto getCustomerByNationalId(String nationalId) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
         return customerMapper.entityToDto(findByNationalId(nationalId));
     }
 
@@ -203,8 +205,8 @@ public class CustomerServiceImpl implements CustomerService {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         Customer customer = findById(id);
-        String customFileName = customer.getFullName() + " - Profile Photo";
-        FileUploadRequest fileUploadRequest = FileUtil.createFileUploadRequest(file, customFileName);
+        String fileName = customer.getFullName() + " - Profile Photo";
+        FileUploadRequest fileUploadRequest = FileUtil.createFileUploadRequest(file, fileName);
 
         fileService.saveFile(fileUploadRequest)
                 .thenAccept(profilePhoto -> {

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -33,27 +34,25 @@ public class NewsServiceImpl implements NewsService {
     public List<NewsDto> getNews(NewsType type, int pageNumber, int pageSize) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
-        List<NewsDto> newsDtoList = new ArrayList<>();
-
         Sort newsSort = Sort.by("createdAt", "updatedAt")
                 .descending()
                 .and(Sort.by("title").ascending());
 
         Pageable pageable = PageRequest.of(pageNumber, pageSize, newsSort);
 
-        switch (type) {
+        Stream<News> newsStream = switch (type) {
             case BANK_NEWS -> bankNewsRepository.findAll(pageable)
                     .stream()
-                    .map(News.class::cast)
-                    .forEach(news -> newsDtoList.add(newsMapper.entityToDto(news)));
+                    .map(News.class::cast);
             case OFFER_NEWS -> offerNewsRepository.findAll(pageable)
                     .stream()
-                    .map(News.class::cast)
-                    .forEach(news -> newsDtoList.add(newsMapper.entityToDto(news)));
-            case null, default -> throw new ResourceExpectationFailedException("Invalid news type");
-        }
+                    .map(News.class::cast);
+            case null ->
+                    throw new ResourceExpectationFailedException(String.format("Invalid %s type!", Entity.NEWS.getValue().toLowerCase()));
+        };
 
-        return newsDtoList;
+        return newsStream.map(newsMapper::entityToDto)
+                .toList();
     }
 
     @Override

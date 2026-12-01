@@ -293,6 +293,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         AttachmentFile attachmentFile = AttachmentFile.ACCOUNT_STATEMENT;
 
         emailService.sendEmail(
+                null,
                 email,
                 attachmentFile.getValue(),
                 AccountActivityUtil.getAttachmentFileName(Integer.toString(id), attachmentFile, fileFormat),

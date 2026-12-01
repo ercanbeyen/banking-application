@@ -55,8 +55,9 @@ public class AuthController {
         String body = "Your verification code for logging into the application: <b>" + otp + "</b>"
                 + "<br>This code is valid for " + AuthUtil.getOtpValidMinutes() + " minutes.";
 
-        String content = EmailUtil.constructContent(null, body);
+        String content = EmailUtil.constructContent(null, body, null);
         emailService.sendEmail(
+                null,
                 email,
                 "Verification Code (OTP)",
                 content
@@ -102,9 +103,10 @@ public class AuthController {
 
         authService.registerUser(request);
 
-        String content = EmailUtil.constructContent(requestedCustomer.getFullName(), "Welcome to the bank! &#x1F44B");
+        String content = EmailUtil.constructContent(requestedCustomer.getFullName(), "Welcome to the bank! &#x1F44B", null);
 
         emailService.sendEmail(
+                null,
                 requestedCustomer.getEmail(),
                 "Customer Registration",
                 content
