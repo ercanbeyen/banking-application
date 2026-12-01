@@ -1,5 +1,6 @@
 package com.ercanbeyen.bankingapplication.service.impl;
 
+import com.ercanbeyen.bankingapplication.constant.enums.Entity;
 import com.ercanbeyen.bankingapplication.constant.enums.NewsType;
 import com.ercanbeyen.bankingapplication.constant.message.LogMessage;
 import com.ercanbeyen.bankingapplication.dto.NewsDto;
@@ -53,5 +54,27 @@ public class NewsServiceImpl implements NewsService {
         }
 
         return newsDtoList;
+    }
+
+    @Override
+    public List<NewsDto> getNews(List<Integer> ids) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
+
+        List<News> news = new ArrayList<>();
+
+        ids.forEach(id -> bankNewsRepository.findById(id)
+                .ifPresentOrElse(
+                        news::add,
+                        () -> offerNewsRepository.findById(id)
+                                .ifPresentOrElse(
+                                        news::add,
+                                        () -> log.error(LogMessage.RESOURCE_NOT_FOUND, Entity.NEWS.getValue())
+                                )
+                )
+        );
+
+        return news.stream()
+                .map(newsMapper::entityToDto)
+                .toList();
     }
 }
