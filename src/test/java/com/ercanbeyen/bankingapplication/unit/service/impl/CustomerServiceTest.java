@@ -303,7 +303,7 @@ class CustomerServiceTest {
                 .save(any());
         doNothing()
                 .when(emailService)
-                .sendEmail(any(), any(), any());
+                .sendEmail(any(), any(), any(), any());
         doReturn(request)
                 .when(customerMapper)
                 .entityToDto(any());
@@ -314,7 +314,7 @@ class CustomerServiceTest {
         // then
         verify(customerRepository, times(1)).findById(anyInt());
         verify(customerRepository, times(1)).save(any());
-        verify(emailService, times(1)).sendEmail(any(), any(), any());
+        verify(emailService, times(1)).sendEmail(any(), any(), any(), any());
         verify(customerMapper, times(1)).entityToDto(any());
 
         assertEquals(email, actual.getEmail());

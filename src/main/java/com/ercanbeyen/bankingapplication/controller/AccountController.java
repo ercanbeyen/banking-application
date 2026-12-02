@@ -21,7 +21,6 @@ import com.ercanbeyen.bankingapplication.dto.response.CustomerStatisticsResponse
 import com.ercanbeyen.bankingapplication.exception.ResourceConflictException;
 import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
 import com.ercanbeyen.bankingapplication.security.service.AccountSecurityService;
-import com.ercanbeyen.bankingapplication.security.util.UserDetailsUtil;
 import com.ercanbeyen.bankingapplication.service.AccountService;
 import com.ercanbeyen.bankingapplication.service.BranchOrderService;
 import com.ercanbeyen.bankingapplication.service.EmailService;
@@ -38,12 +37,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
 import org.springframework.http.*;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.parameters.P;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayOutputStream;
@@ -52,9 +48,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 
@@ -120,7 +114,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return ResponseEntity.ok().build();
     }
 
-    @PreAuthorize("hasRole('TELLER') OR @accountSecurityService.isOwner(#accountId, authentication)")
+    @PreAuthorize("hasAuthority('WRITE_DATA') OR @accountSecurityService.isOwner(#accountId, authentication)")
     @PutMapping("{id}/deposit")
     public ResponseEntity<MessageResponse<String>> depositMoney(
             @PathVariable(value = "id") @P(value = "accountId") Integer id,
@@ -144,7 +138,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('TELLER') OR @accountSecurityService.isOwner(#accountId, authentication)")
+    @PreAuthorize("hasAuthority('WRITE_DATA') OR @accountSecurityService.isOwner(#accountId, authentication)")
     @PutMapping("{id}/withdrawal")
     public ResponseEntity<MessageResponse<String>> withdrawMoney(
             @PathVariable(value = "id") @P(value = "accountId") Integer id,
@@ -175,7 +169,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('TELLER') OR @accountSecurityService.isOwner(#moneyTransfer.senderAccountId, authentication)")
+    @PreAuthorize("hasAuthority('WRITE_DATA') OR @accountSecurityService.isOwner(#moneyTransfer.senderAccountId, authentication)")
     @PutMapping("/transfer")
     public ResponseEntity<MessageResponse<String>> transferMoney(
             @RequestBody @Valid @P(value = "moneyTransfer") MoneyTransferRequest request,
@@ -196,7 +190,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('TELLER') OR @accountSecurityService.isOwner(#moneyExchange.sellerAccountId, authentication)")
+    @PreAuthorize("hasAuthority('WRITE_DATA') OR @accountSecurityService.isOwner(#moneyExchange.sellerAccountId, authentication)")
     @PutMapping("/exchange")
     public ResponseEntity<MessageResponse<String>> exchangeMoney(
             @RequestBody @Valid @P(value = "moneyExchange") MoneyExchangeRequest request,
@@ -233,7 +227,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return ResponseEntity.ok(response);
     }
 
-    @PreAuthorize("hasRole('TELLER')")
+    @PreAuthorize("hasAuthority('READ_DATA')")
     @GetMapping("/total")
     public ResponseEntity<MessageResponse<String>> getTotalAccounts(
             @RequestParam("type") AccountType type,
@@ -244,7 +238,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @PreAuthorize("hasRole('TELLER')")
+    @PreAuthorize("hasAuthority('READ_DATA')")
     @GetMapping("/statistics/maximum-balances")
     public ResponseEntity<MessageResponse<List<CustomerStatisticsResponse>>> getCustomerInformationWithMaximumBalance(
             @RequestParam("type") AccountType type,
@@ -299,6 +293,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
         AttachmentFile attachmentFile = AttachmentFile.ACCOUNT_STATEMENT;
 
         emailService.sendEmail(
+                null,
                 email,
                 attachmentFile.getValue(),
                 AccountActivityUtil.getAttachmentFileName(Integer.toString(id), attachmentFile, fileFormat),
@@ -353,13 +348,6 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
 
         if (!accountDto.getCustomerNationalId().equals(branchOrderDto.customerNationalId())) {
             throw new ResourceConflictException(String.format("%s does not belong to %s", Entity.ACCOUNT.getValue(), Entity.CUSTOMER.getValue()));
-        }
-
-        UserDetails userDetails = UserDetailsUtil.getUserDetails(Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()));
-        Set<ERole> eRoles = UserDetailsUtil.getERoles(userDetails);
-
-        if (!eRoles.contains(ERole.TELLER)) {
-            throw new AccessDeniedException(String.format(ResponseMessage.ACCESS_DENIED, ResponseMessage.USER_CANNOT_ACCESS_TO_ACCOUNT));
         }
     }
 

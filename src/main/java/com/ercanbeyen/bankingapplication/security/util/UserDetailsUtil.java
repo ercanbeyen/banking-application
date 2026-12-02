@@ -1,5 +1,6 @@
 package com.ercanbeyen.bankingapplication.security.util;
 
+import com.ercanbeyen.bankingapplication.constant.enums.EPermission;
 import com.ercanbeyen.bankingapplication.constant.enums.ERole;
 import lombok.experimental.UtilityClass;
 import org.springframework.security.core.Authentication;
@@ -41,15 +42,6 @@ public class UserDetailsUtil {
                 .collect(Collectors.toSet());
     }
 
-    public Set<ERole> getERoles(UserDetails userDetails) {
-        return userDetails.getAuthorities()
-                .stream()
-                .map(GrantedAuthority::getAuthority)
-                .filter(authorityStartsWith)
-                .map(extractERoleFromAuthority)
-                .collect(Collectors.toSet());
-    }
-
     public Set<String> getPermissions(UserDetails userDetails) {
         return userDetails.getAuthorities()
                 .stream()
@@ -58,9 +50,17 @@ public class UserDetailsUtil {
                 .collect(Collectors.toSet());
     }
 
+    public Set<EPermission> getEPermissions(UserDetails userDetails) {
+        return userDetails.getAuthorities()
+                .stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(authorityStartsWith.negate())
+                .map(EPermission::valueOf)
+                .collect(Collectors.toSet());
+    }
+
     public final Function<ERole, String> getValueForSimpleGrantedAuthority = eRole -> ROLE_PREFIX + eRole.toString();
 
     private final UnaryOperator<String> extractRoleFromAuthority = authority -> authority.substring(ROLE_PREFIX.length());
-    private final Function<String, ERole> extractERoleFromAuthority = authority -> ERole.valueOf(extractRoleFromAuthority.apply(authority));
     private final Predicate<String> authorityStartsWith = authority -> authority.startsWith(ROLE_PREFIX);
 }
