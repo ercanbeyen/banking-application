@@ -9,7 +9,7 @@ import java.time.Instant;
 
 @Data
 @MappedSuperclass
-public sealed class BaseDto implements Serializable permits AccountDto, ChannelDto, CustomerDto, ExchangeDto, NewsDto, MoneyTransferOrderDto, TermDepositInterestRateDto {
+public sealed abstract class BaseDto implements Serializable permits AccountDto, ChannelDto, ExchangeDto, NewsDto, MoneyTransferOrderDto, TermDepositInterestRateDto, UserDto {
     private Integer id;
     @JsonFormat(
             shape = JsonFormat.Shape.STRING,

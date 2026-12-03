@@ -296,7 +296,9 @@ class CustomerControllerTest {
     @Test
     @Order(9)
     @DisplayName("Happy path test: Download profile photo case")
-    void givenId_whenDownloadProfilePhoto_thenReturnFile() {
+    void givenId_whenDownloadProfilePhoto_thenReturnFile() throws InterruptedException {
+        Thread.sleep(3000);
+
         given()
                 .when()
                 .header(HttpHeaders.AUTHORIZATION, JwtUtil.generateAuthorizationHeaderValue(accessTokens.get(1)))

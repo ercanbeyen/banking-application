@@ -12,7 +12,7 @@ import java.time.Instant;
 @EntityListeners(BaseEntityListener.class)
 @Data
 @MappedSuperclass
-public abstract sealed class BaseEntity permits Account, Channel, Customer, Exchange, TermDepositInterestRate, News, NewsReport, MoneyTransferOrder {
+public abstract sealed class BaseEntity permits Account, Channel, Exchange, TermDepositInterestRate, News, NewsReport, MoneyTransferOrder, User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;

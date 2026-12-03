@@ -38,46 +38,55 @@ public class MockCustomerFactory {
     }
 
     public static List<CustomerDto> generateMockCustomerDtos() {
-        int id = 2;
+        CustomerDto customerDto1 = createCustomerDto(
+                1,
+                "Test-Name1",
+                "Test-Surname1",
+                "12345678911",
+                "test1@email.com",
+                "+905328465701",
+                Gender.MALE,
+                LocalDate.of(1980, Month.AUGUST, 7)
+        );
 
-        CustomerDto customerDto1 = new CustomerDto();
-        customerDto1.setId(id);
-        customerDto1.setName("Test-Name1");
-        customerDto1.setSurname("Test-Surname1");
-        customerDto1.setNationalId("12345678911");
-        customerDto1.setEmail("test1@email.com");
-        customerDto1.setPhoneNumber("+905328465701");
-        customerDto1.setGender(Gender.MALE);
-        customerDto1.setBirthDate(LocalDate.of(1980, Month.AUGUST, 7));
-        customerDto1.setAddresses(new ArrayList<>());
+        CustomerDto customerDto2 = createCustomerDto(
+                2,
+                "Test-Name2",
+                "Test-Surname2",
+                "12345678912",
+                "test2@email.com",
+                "+905328465702",
+                Gender.FEMALE,
+                LocalDate.of(1985, Month.NOVEMBER, 15)
+        );
 
-        id++;
-
-        CustomerDto customerDto2 = new CustomerDto();
-        customerDto2.setId(id);
-        customerDto2.setName("Test-Name2");
-        customerDto2.setSurname("Test-Surname2");
-        customerDto2.setNationalId("12345678912");
-        customerDto2.setEmail("test2@email.com");
-        customerDto2.setPhoneNumber("+905328465702");
-        customerDto2.setGender(Gender.FEMALE);
-        customerDto2.setBirthDate(LocalDate.of(1985, Month.NOVEMBER, 15));
-        customerDto2.setAddresses(new ArrayList<>());
-
-        id++;
-
-        CustomerDto customerDto3 = new CustomerDto();
-        customerDto3.setId(id);
-        customerDto3.setName("Test-Name3");
-        customerDto3.setSurname("Test-Surname3");
-        customerDto3.setNationalId("12345678913");
-        customerDto3.setEmail("test3@email.com");
-        customerDto3.setPhoneNumber("+905328465703");
-        customerDto3.setGender(Gender.FEMALE);
-        customerDto3.setBirthDate(LocalDate.of(1993, Month.FEBRUARY, 20));
-        customerDto3.setAddresses(new ArrayList<>());
+        CustomerDto customerDto3 = createCustomerDto(
+                3,
+                "Test-Name3",
+                "Test-Surname3",
+                "12345678913",
+                "test3@email.com",
+                "+905328465703",
+                Gender.MALE,
+                LocalDate.of(1993, Month.FEBRUARY, 20)
+        );
 
         return List.of(customerDto1, customerDto2, customerDto3);
+    }
+
+    private static CustomerDto createCustomerDto(Integer id, String name, String surname, String nationalId, String email, String phoneNumber, Gender gender, LocalDate birthDate) {
+        CustomerDto customerDto = new CustomerDto();
+        customerDto.setId(id);
+        customerDto.setName(name);
+        customerDto.setSurname(surname);
+        customerDto.setNationalId(nationalId);
+        customerDto.setEmail(email);
+        customerDto.setPhoneNumber(phoneNumber);
+        customerDto.setGender(gender);
+        customerDto.setBirthDate(birthDate);
+        customerDto.setAddresses(new ArrayList<>());
+
+        return customerDto;
     }
 
     private static void addCustomerToList(CustomerDto request, CashFlowCalendar cashFlowCalendar, Set<CustomerAgreement> agreements, List<Customer> customers) {
