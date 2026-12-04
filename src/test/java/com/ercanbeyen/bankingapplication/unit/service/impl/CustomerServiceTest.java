@@ -10,6 +10,7 @@ import com.ercanbeyen.bankingapplication.exception.ResourceConflictException;
 import com.ercanbeyen.bankingapplication.exception.ResourceExpectationFailedException;
 import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
 import com.ercanbeyen.bankingapplication.factory.*;
+import com.ercanbeyen.bankingapplication.helper.UserHelper;
 import com.ercanbeyen.bankingapplication.mapper.CustomerAgreementMapper;
 import com.ercanbeyen.bankingapplication.mapper.CustomerMapper;
 import com.ercanbeyen.bankingapplication.dto.option.CustomerFilteringOption;
@@ -18,7 +19,6 @@ import com.ercanbeyen.bankingapplication.security.config.SystemAdminProperties;
 import com.ercanbeyen.bankingapplication.service.CashFlowCalendarService;
 import com.ercanbeyen.bankingapplication.service.AgreementService;
 import com.ercanbeyen.bankingapplication.service.EmailService;
-import com.ercanbeyen.bankingapplication.service.FileService;
 import com.ercanbeyen.bankingapplication.service.impl.CustomerServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
@@ -34,7 +34,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -54,8 +53,6 @@ class CustomerServiceTest {
     @Mock
     private CustomerAgreementMapper customerAgreementMapper;
     @Mock
-    private FileService fileService;
-    @Mock
     private CashFlowCalendarService cashFlowCalendarService;
     @Mock
     private AgreementService agreementService;
@@ -63,6 +60,8 @@ class CustomerServiceTest {
     private EmailService emailService;
     @Mock
     private SystemAdminProperties systemAdminProperties;
+    @Mock
+    private UserHelper userHelper;
 
     private List<Customer> customers;
     private List<CustomerAgreementDto> customerAgreementDtos;
@@ -94,8 +93,8 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Happy path test: Given filtering option when getEntities then return CustomerDtos")
-    void givenFilteringOption_whenGetEntities_thenReturnCustomerDtos() {
+    @DisplayName("Happy path test: Given filtering option when getUsers then return CustomerDtos")
+    void givenFilteringOption_whenGetUsers_thenReturnCustomerDtos() {
         // given
         List<CustomerDto> expected = List.of(customerDtos.getFirst());
         CustomerFilteringOption filteringOption = new CustomerFilteringOption();
@@ -109,7 +108,7 @@ class CustomerServiceTest {
                 .entityToDto(any());
 
         // when
-        List<CustomerDto> actual = customerService.getEntities(filteringOption);
+        List<CustomerDto> actual = customerService.getUsers(filteringOption);
 
         // then
         verify(customerRepository, times(1)).findAll();
@@ -119,8 +118,8 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Happy path test: Given existing id when getEntity then return CustomerDto")
-    void givenExistingId_whenGetEntity_thenReturnCustomerDto() {
+    @DisplayName("Happy path test: Given existing id when getUser then return CustomerDto")
+    void givenExistingId_whenGetUser_thenReturnCustomerDto() {
         // given
         Optional<CustomerDto> expected = Optional.of(customerDtos.getFirst());
         Customer customer = customers.getFirst();
@@ -133,7 +132,7 @@ class CustomerServiceTest {
                 .entityToDto(any());
 
         // when
-        CustomerDto actual = customerService.getEntity(customer.getId());
+        CustomerDto actual = customerService.getUser(customer.getId());
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
@@ -143,8 +142,8 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Exception path test: Given not existing id when getEntity then throw ResourceNotFoundException")
-    void givenNotExistingId_whenGetEntity_thenThrowResourceNotFoundException() {
+    @DisplayName("Exception path test: Given not existing id when getUser then throw ResourceNotFoundException")
+    void givenNotExistingId_whenGetUser_thenThrowResourceNotFoundException() {
         // given
         String expected = String.format(ResponseMessage.NOT_FOUND, Entity.CUSTOMER.getValue());
 
@@ -153,7 +152,7 @@ class CustomerServiceTest {
                 .findById(anyInt());
 
         // when
-        RuntimeException exception = assertThrows(ResourceNotFoundException.class, () -> customerService.getEntity(20));
+        RuntimeException exception = assertThrows(ResourceNotFoundException.class, () -> customerService.getUser(20));
         String actual = exception.getMessage();
 
         // then
@@ -164,14 +163,17 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Happy path test: Given CustomerDto when createEntity then return CustomerDto")
-    void givenCustomerDto_whenCreateEntity_thenReturnCustomerDto() {
+    @DisplayName("Happy path test: Given CustomerDto when createUser then return CustomerDto")
+    void givenCustomerDto_whenCreateUser_thenReturnCustomerDto() {
         // given
         Customer customer = customers.getFirst();
         CustomerDto expected = customerDtos.getFirst();
         CustomerDto request = customerDtos.getFirst();
         CashFlowCalendar cashFlowCalendar = cashFlowCalendars.getFirst();
 
+        doNothing()
+                .when(userHelper)
+                .checkUniqueness(any(), any());
         doReturn(customer)
                 .when(customerMapper)
                 .dtoToEntity(any());
@@ -189,10 +191,10 @@ class CustomerServiceTest {
                 .entityToDto(any());
 
         // when
-        CustomerDto actual = customerService.createEntity(request);
+        CustomerDto actual = customerService.createUser(request);
 
         // then
-        verify(customerRepository, times(1)).findAll();
+        verify(userHelper, times(1)).checkUniqueness(any(), any());
         verify(customerMapper, times(1)).dtoToEntity(any());
         verify(cashFlowCalendarService, times(1)).createCashFlowCalendar();
         verify(customerRepository, times(1)).save(any());
@@ -204,30 +206,31 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Exception path test: Given CustomerDto when createEntity then throw ResourceConflictException")
-    void givenCustomerDto_whenCreateEntity_thenThrowResourceConflictException() {
+    @DisplayName("Exception path test: Given CustomerDto when createUser then throw ResourceConflictException")
+    void givenCustomerDto_whenCreateUser_thenThrowResourceConflictException() {
         // given
-        CustomerDto request = MockCustomerFactory.generateMockCustomerDtos().getFirst();
+        CustomerDto request = customerDtos.getFirst();
         String expected = String.format(ResponseMessage.ALREADY_EXISTS, Entity.CUSTOMER.getValue());
 
-        doReturn(customers).when(customerRepository).findAll();
+        doThrow(new ResourceConflictException(expected))
+                .when(userHelper)
+                .checkUniqueness(any(), any());
 
         // when
-        RuntimeException exception = assertThrows(ResourceConflictException.class, () -> customerService.createEntity(request));
+        RuntimeException exception = assertThrows(ResourceConflictException.class, () -> customerService.createUser(request));
         String actual = exception.getMessage();
 
         // then
-        verify(customerRepository, times(1)).findAll();
-        verifyNoInteractions(systemAdminProperties);
-        verifyNoMoreInteractions(customerRepository, customerMapper);
+        verify(userHelper, times(1)).checkUniqueness(any(), any());
+        verifyNoInteractions(systemAdminProperties, customerRepository, customerMapper);
 
         assertEquals(expected, actual);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"+905328465704", "+905328465705"})
-    @DisplayName("Happy path test: Given phone number when updateEntity then return CustomerDto")
-    void givenPhoneNumber_whenUpdateEntity_thenReturnCustomerDto(String phoneNumber) {
+    @DisplayName("Happy path test: Given phone number when updateUser then return CustomerDto")
+    void givenPhoneNumber_whenUpdateUser_thenReturnCustomerDto(String phoneNumber) {
         // given
         CustomerDto request = customerDtos.getFirst();
         request.setPhoneNumber(phoneNumber);
@@ -245,7 +248,7 @@ class CustomerServiceTest {
                 .entityToDto(any());
 
         // when
-        CustomerDto actual = customerService.updateEntity(customer.getId(), request);
+        CustomerDto actual = customerService.updateUser(customer.getId(), request);
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
@@ -258,8 +261,8 @@ class CustomerServiceTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"+905328465702", "+905328465703"})
-    @DisplayName("Exception path test: Given phone number when updateEntity then throw ResourceConflictException")
-    void givenPhoneNumber_whenUpdateEntity_thenThrowResourceConflictException(String phoneNumber) {
+    @DisplayName("Exception path test: Given phone number when updateUser then throw ResourceConflictException")
+    void givenPhoneNumber_whenUpdateUser_thenThrowResourceConflictException(String phoneNumber) {
         // given
         CustomerDto request = customerDtos.getFirst();
         request.setPhoneNumber(phoneNumber);
@@ -268,17 +271,17 @@ class CustomerServiceTest {
         doReturn(Optional.of(customers.getFirst()))
                 .when(customerRepository)
                 .findById(anyInt());
-        doReturn(customers)
-                .when(customerRepository)
-                .findAll();
+        doThrow(new ResourceConflictException(expected))
+                .when(userHelper)
+                .checkUniqueness(any(), any());
 
         // when
-        RuntimeException exception = assertThrows(ResourceConflictException.class, () -> customerService.updateEntity(1, request));
+        RuntimeException exception = assertThrows(ResourceConflictException.class, () -> customerService.updateUser(1, request));
         String actual = exception.getMessage();
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
-        verify(customerRepository, times(1)).findAll();
+        verify(userHelper, times(1)).checkUniqueness(any(), any());
         verifyNoInteractions(emailService);
         verifyNoMoreInteractions(customerRepository, customerMapper);
 
@@ -286,8 +289,8 @@ class CustomerServiceTest {
     }
 
     @Test
-    @DisplayName("Happy path test: Given email when updateEntity then return CustomerDto")
-    void givenEmail_whenUpdateEntity_thenReturnCustomerDto() {
+    @DisplayName("Happy path test: Given email when updateUser then return CustomerDto")
+    void givenEmail_whenUpdateUser_thenReturnCustomerDto() {
         // given
         String email = "updatedTest@email.com";
         CustomerDto request = customerDtos.getFirst();
@@ -298,6 +301,9 @@ class CustomerServiceTest {
         doReturn(Optional.of(customers.getFirst()))
                 .when(customerRepository)
                 .findById(anyInt());
+        doNothing()
+                .when(userHelper)
+                .checkUniqueness(any(), any());
         doReturn(customer)
                 .when(customerRepository)
                 .save(any());
@@ -309,10 +315,11 @@ class CustomerServiceTest {
                 .entityToDto(any());
 
         // when
-        CustomerDto actual = customerService.updateEntity(customer.getId(), request);
+        CustomerDto actual = customerService.updateUser(customer.getId(), request);
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
+        verify(userHelper, times(1)).checkUniqueness(any(), any());
         verify(customerRepository, times(1)).save(any());
         verify(emailService, times(1)).sendEmail(any(), any(), any(), any());
         verify(customerMapper, times(1)).entityToDto(any());
@@ -323,33 +330,27 @@ class CustomerServiceTest {
     @Test
     @Timeout(value = 5) // The default time unit is seconds
     @DisplayName("Happy path test: Given file when uploadPhoto then return message")
-    void givenMultipartFile_whenUploadPhoto_thenReturnMessage() throws IOException {
+    void givenMultipartFile_whenUploadPhoto_thenReturnMessage() {
         // given
         MultipartFile multipartFile = MockFileFactory.generateMockMultipartFile();
-        File file = MockFileFactory.generateMockFile();
-        CompletableFuture<File> fileCompletableFuture = CompletableFuture.supplyAsync(() -> file);
 
         doReturn(Optional.of(customers.getFirst()))
                 .when(customerRepository)
                 .findById(customers.getFirst().getId());
-        doReturn(fileCompletableFuture)
-                .when(fileService)
-                .saveFile(any());
-        doReturn(customers.getFirst())
-                .when(customerRepository)
-                .save(any());
+        doNothing()
+                .when(userHelper)
+                .uploadProfilePhoto(any(), any());
 
         // when
         customerService.uploadProfilePhoto(customers.getFirst().getId(), multipartFile);
 
         // then
-        verify(customerRepository, times(1))
-                .findById(anyInt());
-        verify(fileService, times(1)).saveFile(any());
+        verify(customerRepository, times(1)).findById(anyInt());
+        verify(userHelper, times(1)).uploadProfilePhoto(any(), any());
     }
 
     @Test
-    @DisplayName("Exception path test: given multipartFile when uploadFile then throw ResourceExpectationFailedException")
+    @DisplayName("Exception path test: Given multipartFile when uploadFile then throw ResourceExpectationFailedException")
     void givenMultipartFile_whenUploadFile_thenThrowResourceExpectationFailedException() {
         // given
         String expected = "File should not be empty";
@@ -358,6 +359,9 @@ class CustomerServiceTest {
         doReturn(Optional.of(customers.getFirst()))
                 .when(customerRepository)
                 .findById(anyInt());
+        doThrow(new ResourceExpectationFailedException(expected))
+                .when(userHelper)
+                .uploadProfilePhoto(any(), any());
 
         // when
         RuntimeException exception = assertThrows(ResourceExpectationFailedException.class, () -> customerService.uploadProfilePhoto(id, null));
@@ -365,7 +369,7 @@ class CustomerServiceTest {
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
-        verifyNoMoreInteractions(fileService, customerRepository);
+        verifyNoMoreInteractions(customerRepository);
 
         assertEquals(expected, actual);
     }
@@ -381,12 +385,16 @@ class CustomerServiceTest {
         doReturn(Optional.of(customers.getFirst()))
                 .when(customerRepository)
                 .findById(anyInt());
+        doReturn(expected)
+                .when(userHelper)
+                .downloadProfilePhoto(any());
 
         // when
         File actual = customerService.downloadProfilePhoto(id);
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
+        verify(userHelper, times(1)).downloadProfilePhoto(any());
 
         assertEquals(expected.getName(), actual.getName());
     }
@@ -407,7 +415,7 @@ class CustomerServiceTest {
 
         // then
         verify(customerRepository, times(1)).findById(anyInt());
-        verifyNoMoreInteractions(fileService);
+        verifyNoInteractions(userHelper);
 
         assertEquals(expected, actual);
     }

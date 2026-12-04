@@ -1,5 +1,6 @@
 package com.ercanbeyen.bankingapplication.security.config;
 
+import com.ercanbeyen.bankingapplication.constant.enums.EPermission;
 import com.ercanbeyen.bankingapplication.constant.enums.ERole;
 import com.ercanbeyen.bankingapplication.security.filter.AuthenticationFilter;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
                         .requestMatchers("/api/v1/files/**").hasRole(ERole.ADMIN.toString())
+                        .requestMatchers("/api/v1/staffs/**").hasAuthority(EPermission.READ_DATA.toString())
                         .anyRequest().authenticated())
                 .logout(logoutConfigurer -> logoutConfigurer
                         .logoutUrl("/api/v1/auth/logout")

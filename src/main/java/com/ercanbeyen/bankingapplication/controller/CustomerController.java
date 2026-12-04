@@ -2,6 +2,7 @@ package com.ercanbeyen.bankingapplication.controller;
 
 import com.ercanbeyen.bankingapplication.constant.enums.*;
 import com.ercanbeyen.bankingapplication.constant.enums.Currency;
+import com.ercanbeyen.bankingapplication.constant.message.LogMessage;
 import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
 import com.ercanbeyen.bankingapplication.dto.*;
 import com.ercanbeyen.bankingapplication.dto.request.AccountActivityFilteringRequest;
@@ -11,9 +12,9 @@ import com.ercanbeyen.bankingapplication.dto.response.ReceiptPreview;
 import com.ercanbeyen.bankingapplication.embeddable.ExpectedTransaction;
 import com.ercanbeyen.bankingapplication.embeddable.RegisteredRecipient;
 import com.ercanbeyen.bankingapplication.entity.Customer;
-import com.ercanbeyen.bankingapplication.entity.File;
 import com.ercanbeyen.bankingapplication.exception.InternalServerErrorException;
 import com.ercanbeyen.bankingapplication.service.EmailService;
+import com.ercanbeyen.bankingapplication.service.UserCredentialsService;
 import com.ercanbeyen.bankingapplication.util.*;
 import com.ercanbeyen.bankingapplication.util.exporter.PdfExporter;
 import com.ercanbeyen.bankingapplication.dto.option.AccountFilteringOption;
@@ -24,28 +25,29 @@ import com.ercanbeyen.bankingapplication.service.CustomerService;
 import com.itextpdf.text.DocumentException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.validator.constraints.Range;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/customers")
 @SecurityRequirement(name = "Bearer Authentication")
-public class CustomerController extends BaseController<CustomerDto, CustomerFilteringOption> {
+public class CustomerController extends UserController<CustomerDto, CustomerFilteringOption> {
     private final CustomerService customerService;
     private final AccountService accountService;
     private final EmailService emailService;
 
-    public CustomerController(CustomerService customerService, AccountService accountService, EmailService emailService) {
-        super(customerService);
+    public CustomerController(CustomerService customerService, AccountService accountService, EmailService emailService, UserCredentialsService userCredentialsService) {
+        super(customerService, userCredentialsService);
         this.customerService = customerService;
         this.accountService = accountService;
         this.emailService = emailService;
@@ -54,38 +56,39 @@ public class CustomerController extends BaseController<CustomerDto, CustomerFilt
     @PreAuthorize("hasAuthority('READ_DATA')")
     @GetMapping
     @Override
-    public ResponseEntity<List<CustomerDto>> getEntities(CustomerFilteringOption filteringOption) {
-        return ResponseEntity.ok(customerService.getEntities(filteringOption));
+    public ResponseEntity<List<CustomerDto>> getUsers(CustomerFilteringOption filteringOption) {
+        return ResponseEntity.ok(customerService.getUsers(filteringOption));
     }
 
     @PreAuthorize("#customerId == authentication.principal.id")
     @GetMapping("/{id}")
     @Override
-    public ResponseEntity<CustomerDto> getEntity(@PathVariable("id") @P("customerId") Integer id) {
-        return ResponseEntity.ok(customerService.getEntity(id));
+    public ResponseEntity<CustomerDto> getUser(@PathVariable("id") @P("customerId") Integer id) {
+        return ResponseEntity.ok(customerService.getUser(id));
     }
 
     @PreAuthorize("hasAuthority('MANAGE_ENTITY')")
     @PostMapping
     @Override
-    public ResponseEntity<CustomerDto> createEntity(@RequestBody @Valid CustomerDto request) {
-        CustomerUtil.checkRequest(request);
-        return new ResponseEntity<>(customerService.createEntity(request), HttpStatus.CREATED);
+    public ResponseEntity<CustomerDto> createUser(@RequestBody @Valid CustomerDto request) {
+        log.warn(LogMessage.UNUSABLE_METHOD);
+        return ResponseEntity.noContent()
+                .build();
     }
 
     @PreAuthorize("#customerId == authentication.principal.id")
     @PutMapping("/{id}")
     @Override
-    public ResponseEntity<CustomerDto> updateEntity(@PathVariable("id") @P("customerId") Integer id, @RequestBody @Valid CustomerDto request) {
+    public ResponseEntity<CustomerDto> updateUser(@PathVariable("id") @P("customerId") Integer id, @RequestBody @Valid CustomerDto request) {
         CustomerUtil.checkRequest(request);
-        return ResponseEntity.ok(customerService.updateEntity(id, request));
+        return ResponseEntity.ok(customerService.updateUser(id, request));
     }
 
     @PreAuthorize("hasAuthority('MANAGE_ENTITY')")
     @DeleteMapping("/{id}")
     @Override
-    public ResponseEntity<Void> deleteEntity(@PathVariable("id") Integer id) {
-        customerService.deleteEntity(id);
+    public ResponseEntity<Void> deleteUser(@PathVariable("id") Integer id) {
+        customerService.deleteUser(id);
         return ResponseEntity.ok().build();
     }
 
@@ -113,40 +116,6 @@ public class CustomerController extends BaseController<CustomerDto, CustomerFilt
     @DeleteMapping("/{id}/registered-recipients/{accountId}")
     public ResponseEntity<String> removeRegisteredRecipient(@PathVariable("id") @P("customerId") Integer id, @PathVariable("accountId") Integer accountId) {
         return ResponseEntity.ok(customerService.removeRegisteredRecipient(id, accountId));
-    }
-
-    @PreAuthorize("#customerId == authentication.principal.id")
-    @PostMapping(value = "/{id}/photo/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<MessageResponse<String>> uploadProfilePhoto(@PathVariable("id") @P("customerId") Integer id, @RequestParam("file") MultipartFile request) {
-        PhotoUtil.checkPhoto(request);
-        customerService.uploadProfilePhoto(id, request);
-        MessageResponse<String> response = new MessageResponse<>(ResponseMessage.FILE_UPLOAD_APPROVAL);
-        return ResponseEntity.accepted().body(response);
-    }
-
-    @PreAuthorize("#customerId == authentication.principal.id")
-    @GetMapping(value = "/{id}/photo/download", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-    public ResponseEntity<byte[]> downloadProfilePhoto(@PathVariable("id") @P("customerId") Integer id) {
-        File file = customerService.downloadProfilePhoto(id);
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType(file.getType()));
-        headers.setContentLength(file.getData().length);
-        headers.setContentDisposition(ContentDisposition.attachment()
-                .filename(file.getName())
-                .build());
-
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(file.getData());
-    }
-
-    @PreAuthorize("#customerId == authentication.principal.id")
-    @DeleteMapping("/{id}/photo")
-    public ResponseEntity<MessageResponse<String>> deleteProfilePhoto(@PathVariable("id") @P("customerId") Integer id) {
-        customerService.deleteProfilePhoto(id);
-        MessageResponse<String> response = new MessageResponse<>(String.format(ResponseMessage.DELETE_SUCCESS, Entity.FILE.getValue()));
-        return ResponseEntity.ok(response);
     }
 
     @PreAuthorize("#customerNationalId == authentication.principal.username")

@@ -42,7 +42,7 @@ public class UserCredentialsServiceImpl implements UserCredentialsService {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         UserCredentials userCredentials = new UserCredentials();
-        userCredentials.setCustomerId(request.customerId());
+        userCredentials.setUserId(request.customerId());
         userCredentials.setUsername(request.username());
 
         String password = passwordEncoder.encode(request.password());

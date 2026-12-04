@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum Entity {
     CUSTOMER("Customer"),
+    STAFF("Staff"),
     ACCOUNT("Account"),
     FILE("File"),
     NOTIFICATION("Notification"),

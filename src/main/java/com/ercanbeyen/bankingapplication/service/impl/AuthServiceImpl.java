@@ -121,7 +121,7 @@ public class AuthServiceImpl implements AuthService {
         PasswordValidationRequest passwordValidationRequest = new PasswordValidationRequest(password, username, requestedCustomer.getPhoneNumber(), requestedCustomer.getBirthDate());
         validatePassword(passwordValidationRequest);
 
-        CustomerDto registeredCustomer = customerService.createEntity(requestedCustomer);
+        CustomerDto registeredCustomer = customerService.createUser(requestedCustomer);
         UserCredentialsDto userCredentialRequest = new UserCredentialsDto(
                 registeredCustomer.getNationalId(),
                 registeredCustomer.getId(),

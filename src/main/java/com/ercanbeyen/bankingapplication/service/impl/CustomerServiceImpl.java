@@ -2,9 +2,8 @@ package com.ercanbeyen.bankingapplication.service.impl;
 
 import com.ercanbeyen.bankingapplication.constant.enums.*;
 import com.ercanbeyen.bankingapplication.constant.enums.Currency;
-import com.ercanbeyen.bankingapplication.dto.request.FileUploadRequest;
-import com.ercanbeyen.bankingapplication.exception.ResourceExpectationFailedException;
 import com.ercanbeyen.bankingapplication.helper.DepositAccountHelper;
+import com.ercanbeyen.bankingapplication.helper.UserHelper;
 import com.ercanbeyen.bankingapplication.util.*;
 import com.ercanbeyen.bankingapplication.constant.message.LogMessage;
 import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
@@ -49,26 +48,26 @@ public class CustomerServiceImpl implements CustomerService {
     private final CashFlowCalendarMapper cashFlowCalendarMapper;
     private final CustomerAgreementMapper customerAgreementMapper;
     private final BranchOrderMapper branchOrderMapper;
-    private final FileService fileService;
     private final AccountActivityService accountActivityService;
     private final ExchangeService exchangeService;
     private final CashFlowCalendarService cashFlowCalendarService;
     private final AgreementService agreementService;
     private final EmailService emailService;
     private final SystemAdminProperties systemAdminProperties;
+    private final UserHelper userHelper;
 
     @Override
-    public List<CustomerDto> getEntities(CustomerFilteringOption filteringOption) {
+    public List<CustomerDto> getUsers(CustomerFilteringOption filteringOption) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         Predicate<Customer> customerPredicate = customer -> {
             LocalDate birthDateOption = filteringOption.getBirthDate();
             LocalDate customerBirthday = customer.getBirthDate();
 
-            Boolean birthDayFilter = (birthDateOption == null || birthDateOption.getMonth().equals(customerBirthday.getMonth()) && birthDateOption.getDayOfMonth() == customerBirthday.getDayOfMonth());
-            Boolean createdAtFilter = (filteringOption.getCreatedAt() == null || filteringOption.getCreatedAt().isEqual(LocalDate.ofInstant(customer.getCreatedAt(), ZoneId.systemDefault())));
+            Boolean birthDayFilter = birthDateOption == null || birthDateOption.getMonth().equals(customerBirthday.getMonth()) && birthDateOption.getDayOfMonth() == customerBirthday.getDayOfMonth();
+            Boolean createdAtFilter = filteringOption.getCreatedAt() == null || filteringOption.getCreatedAt().isEqual(LocalDate.ofInstant(customer.getCreatedAt(), ZoneId.systemDefault()));
 
-            return (birthDayFilter && createdAtFilter);
+            return birthDayFilter && createdAtFilter;
         };
 
         return customerRepository.findAll()
@@ -79,17 +78,18 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public CustomerDto getEntity(Integer id) {
+    public CustomerDto getUser(Integer id) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
         return customerMapper.entityToDto(findById(id));
     }
 
     @Transactional
     @Override
-    public CustomerDto createEntity(CustomerDto request) {
+    public CustomerDto createUser(CustomerDto request) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
-        checkUniqueness(null, request);
+        CustomerUtil.checkRequest(request);
+        userHelper.checkUniqueness(null, request);
 
         Customer customer = customerMapper.dtoToEntity(request);
         CashFlowCalendar cashFlowCalendar = cashFlowCalendarService.createCashFlowCalendar();
@@ -106,11 +106,11 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public CustomerDto updateEntity(Integer id, CustomerDto request) {
+    public CustomerDto updateUser(Integer id, CustomerDto request) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         Customer customer = findById(id);
-        checkUniqueness(customer, request);
+        userHelper.checkUniqueness(customer, request);
 
         customer.setName(request.getName());
         customer.setSurname(request.getSurname());
@@ -137,7 +137,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public void deleteEntity(Integer id) {
+    public void deleteUser(Integer id) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
         log.warn(LogMessage.UNUSABLE_METHOD);
     }
@@ -203,38 +203,19 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     public void uploadProfilePhoto(Integer id, MultipartFile file) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
-
-        Customer customer = findById(id);
-        String fileName = customer.getFullName() + " - Profile Photo";
-        FileUploadRequest fileUploadRequest = FileUtil.createFileUploadRequest(file, fileName);
-
-        fileService.saveFile(fileUploadRequest)
-                .thenAccept(profilePhoto -> {
-                    customer.setProfilePhoto(profilePhoto);
-                    customerRepository.save(customer);
-                }) // Profile photo upload
-                .exceptionally(exception -> {
-                    log.error(LogMessage.FILE_UPLOAD_ERROR, exception.getMessage());
-                    throw new ResourceExpectationFailedException(ResponseMessage.FILE_UPLOAD_ERROR);
-                });
+        userHelper.uploadProfilePhoto(findById(id), file);
     }
 
     @Override
     public File downloadProfilePhoto(Integer id) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
-
-        Customer customer = findById(id);
-        return customer.getProfilePhoto()
-                .orElseThrow(() -> new ResourceNotFoundException(String.format(ResponseMessage.NOT_FOUND, Entity.FILE.getValue())));
+        return userHelper.downloadProfilePhoto(findById(id));
     }
 
     @Override
     public void deleteProfilePhoto(Integer id) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
-
-        Customer customer = findById(id);
-        customer.setProfilePhoto(null); // Profile photo deletion
-        customerRepository.save(customer);
+        userHelper.deleteProfilePhoto(findById(id));
     }
 
     @Override
@@ -669,41 +650,5 @@ public class CustomerServiceImpl implements CustomerService {
                 .stream()
                 .map(accountActivityDto -> exchangeService.convertMoneyBetweenCurrencies(account.getCurrency(), toCurrency, accountActivityDto.amount()))
                 .reduce(0D, Double::sum);
-    }
-
-    private void checkUniqueness(Customer customerInDb, CustomerDto request) {
-        String nationalId = request.getNationalId();
-        String phoneNumber = request.getPhoneNumber();
-        String email = request.getEmail();
-
-        Predicate<Customer> nationalIdPredicate = customer -> customer.getNationalId().equals(nationalId);
-        Predicate<Customer> phoneNumberPredicate = customer -> customer.getPhoneNumber().equals(phoneNumber);
-        Predicate<Customer> emailPredicate = customer -> customer.getEmail().equals(email);
-
-        if (Optional.ofNullable(customerInDb).isPresent()) { // Add related predicates for updateEntity case
-            Predicate<Customer> customerInDbPredicate = _ -> !customerInDb.getNationalId().equals(nationalId);
-            nationalIdPredicate = customerInDbPredicate.and(nationalIdPredicate);
-
-            customerInDbPredicate = _ -> !customerInDb.getPhoneNumber().equals(phoneNumber);
-            phoneNumberPredicate = customerInDbPredicate.and(phoneNumberPredicate);
-
-            customerInDbPredicate = _ -> !customerInDb.getEmail().equals(email);
-            emailPredicate = customerInDbPredicate.and(emailPredicate);
-        }
-
-        Predicate<Customer> customerPredicate = nationalIdPredicate.or(phoneNumberPredicate).or(emailPredicate);
-
-        boolean customerExists = customerRepository.findAll()
-                .stream()
-                .anyMatch(customerPredicate);
-
-        String entity = Entity.CUSTOMER.getValue();
-
-        if (customerExists) {
-            log.error(LogMessage.RESOURCE_NOT_UNIQUE, entity);
-            throw new ResourceConflictException(String.format(ResponseMessage.ALREADY_EXISTS, entity));
-        }
-
-        log.info(LogMessage.RESOURCE_UNIQUE, entity);
     }
 }

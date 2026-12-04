@@ -42,7 +42,7 @@ public class UserDetailsImpl implements UserDetails {
         }
 
         return new UserDetailsImpl(
-                userCredentials.getCustomerId(),
+                userCredentials.getUserId(),
                 userCredentials.getUsername(),
                 userCredentials.getPassword(),
                 userCredentials.isAccountNonLocked(),
