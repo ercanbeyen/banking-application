@@ -1,14 +1,15 @@
 package com.ercanbeyen.bankingapplication.service.impl;
 
+import com.ercanbeyen.bankingapplication.constant.enums.ERole;
 import com.ercanbeyen.bankingapplication.constant.enums.Entity;
+import com.ercanbeyen.bankingapplication.constant.enums.UserType;
 import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
-import com.ercanbeyen.bankingapplication.dto.CustomerDto;
-import com.ercanbeyen.bankingapplication.dto.IncorrectLoginAttemptDto;
-import com.ercanbeyen.bankingapplication.dto.UserCredentialsDto;
+import com.ercanbeyen.bankingapplication.dto.*;
 import com.ercanbeyen.bankingapplication.dto.request.PasswordValidationRequest;
 import com.ercanbeyen.bankingapplication.dto.request.UpdatePasswordRequest;
-import com.ercanbeyen.bankingapplication.entity.Customer;
 import com.ercanbeyen.bankingapplication.entity.UserCredentials;
+import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
+import com.ercanbeyen.bankingapplication.security.config.SystemAdminProperties;
 import com.ercanbeyen.bankingapplication.security.util.JwtUtil;
 import com.ercanbeyen.bankingapplication.constant.message.LogMessage;
 import com.ercanbeyen.bankingapplication.dto.request.LoginRequest;
@@ -20,6 +21,7 @@ import com.ercanbeyen.bankingapplication.security.util.UserDetailsUtil;
 import com.ercanbeyen.bankingapplication.service.*;
 import com.ercanbeyen.bankingapplication.util.AuthUtil;
 import com.ercanbeyen.bankingapplication.util.LoggingUtil;
+import com.ercanbeyen.bankingapplication.util.UserUtil;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +48,7 @@ import java.util.function.IntFunction;
 public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final CustomerService customerService;
+    private final StaffService staffService;
     private final UserCredentialsService userCredentialsService;
     private final UserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
@@ -53,6 +56,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final UserRevocationService userRevocationService;
     private final PasswordEncoder passwordEncoder;
+    private final SystemAdminProperties systemAdminProperties;
 
     @Override
     public void loginUser(LoginRequest request) {
@@ -106,28 +110,42 @@ public class AuthServiceImpl implements AuthService {
 
     @Transactional
     @Override
-    public void registerUser(RegistrationRequest request) {
+    public void registerUser(RegistrationRequest request, UserType userType) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
-        CustomerDto requestedCustomer = request.customerDto();
-        String username = requestedCustomer.getNationalId();
+        UserDto requestedUser = request.userDto();
+        String username = requestedUser.getNationalId();
         String password = request.password();
 
         if (userCredentialsService.existsByUsername(username)) {
             log.error(LogMessage.RESOURCE_NOT_UNIQUE, Entity.USER_CREDENTIALS.getValue());
-            throw new ResourceConflictException("User is already registered!");
+            throw new ResourceConflictException("User has already registered!");
         }
 
-        PasswordValidationRequest passwordValidationRequest = new PasswordValidationRequest(password, username, requestedCustomer.getPhoneNumber(), requestedCustomer.getBirthDate());
+        PasswordValidationRequest passwordValidationRequest = new PasswordValidationRequest(password, username, requestedUser.getPhoneNumber(), requestedUser.getBirthDate());
         validatePassword(passwordValidationRequest);
 
-        CustomerDto registeredCustomer = customerService.createUser(requestedCustomer);
+        int id;
+        Set<String> roles;
+
+        if (userType == UserType.STAFF) {
+            StaffDto requestedStaff = UserUtil.buildStaffFromUser(requestedUser);
+            StaffDto staffDto = staffService.createUser(requestedStaff);
+            id = username.equals(systemAdminProperties.getUsername()) ? systemAdminProperties.getUserId() : staffDto.getId();
+            roles = request.roles();
+        } else {
+            CustomerDto requestedCustomer = UserUtil.buildCustomerFromUser(requestedUser);
+            CustomerDto registeredCustomer = customerService.createUser(requestedCustomer);
+            id = registeredCustomer.getId();
+            roles = Set.of(ERole.USER.toString());
+        }
+
         UserCredentialsDto userCredentialRequest = new UserCredentialsDto(
-                registeredCustomer.getNationalId(),
-                registeredCustomer.getId(),
+                username,
+                id,
                 password,
                 AuthUtil.getDefaultPasswordRenewalPeriod(),
-                request.roles()
+                roles
         );
 
         userCredentialsService.createUserCredentials(userCredentialRequest);
@@ -180,9 +198,16 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException(ResponseMessage.PASSWORD_SHOULD_BE_DIFFERENT);
         }
 
-        Customer customer = customerService.findByNationalId(username);
+        UserDto userDto;
 
-        PasswordValidationRequest passwordValidationRequest = new PasswordValidationRequest(newPassword, username, customer.getPhoneNumber(), customer.getBirthDate());
+        try {
+            userDto = customerService.getCustomerByNationalId(username);
+        } catch (ResourceNotFoundException _) {
+            log.info("User is {}", Entity.STAFF.getValue().toLowerCase());
+            userDto = staffService.getStaffByNationalId(username);
+        }
+
+        PasswordValidationRequest passwordValidationRequest = new PasswordValidationRequest(newPassword, username, userDto.getPhoneNumber(), userDto.getBirthDate());
         validatePassword(passwordValidationRequest);
 
         userCredentialsService.updatePassword(username, request);

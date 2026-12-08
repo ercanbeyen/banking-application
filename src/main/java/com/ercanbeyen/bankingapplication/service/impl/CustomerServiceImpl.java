@@ -88,7 +88,7 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerDto createUser(CustomerDto request) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
-        CustomerUtil.checkRequest(request);
+        UserUtil.checkRequest(request);
         userHelper.checkUniqueness(null, request);
 
         Customer customer = customerMapper.dtoToEntity(request);
@@ -124,7 +124,12 @@ public class CustomerServiceImpl implements CustomerService {
 
         if (!currentEmail.equals(nextEmail)) {
             customer.setEmail(nextEmail);
-            String content = EmailUtil.constructContent(customer.getFullName(), "Your email is successfully updated! &#x1F44D;", null);
+            String content = EmailUtil.constructContent(
+                    customer.getFullName(),
+                    "Your email is successfully updated! &#x1F44D;",
+                    null
+            );
+
             emailService.sendEmail(
                     null,
                     nextEmail,
@@ -497,7 +502,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public Customer findByEmail(String email) {
+    public User findByEmail(String email) {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         String entity = Entity.CUSTOMER.getValue();

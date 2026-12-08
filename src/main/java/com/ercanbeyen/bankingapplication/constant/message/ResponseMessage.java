@@ -28,7 +28,8 @@ public final class ResponseMessage {
     public static final String INVALID_BRANCH_ORDER_STATUS_UPDATE = "Invalid " + Entity.BRANCH_ORDER.getValue().toLowerCase() + " status update!";
     public static final String BRANCH_ORDER_STATUS_VIOLATED =  Entity.BRANCH_ORDER.getValue() + " status flow is violated!";
     public static final String UNACCEPTABLE_CHANNEL = "Unacceptable channel!";
-    public static final String USER_CANNOT_ACCESS_TO_ACCOUNT = "User cannot access to this " + Entity.ACCOUNT.getValue().toLowerCase() + "!";
+    public static final String INVALID_EMAIL = "Invalid email";
+    public static final String RESOURCE_FORBIDDEN = "User cannot access to this resource!";
     public static final String ACCESS_DENIED = "{\"error\": \"Access Denied - %s\"}";
 
     private ResponseMessage() {}

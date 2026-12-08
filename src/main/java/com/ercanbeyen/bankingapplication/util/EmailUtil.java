@@ -1,11 +1,16 @@
 package com.ercanbeyen.bankingapplication.util;
 
+import com.ercanbeyen.bankingapplication.constant.enums.UserType;
+import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
+import com.ercanbeyen.bankingapplication.exception.BadRequestException;
 import lombok.experimental.UtilityClass;
 
 import java.util.Optional;
 
 @UtilityClass
 public class EmailUtil {
+    private final String BANK_EMAIL_DOMAIN = "bank.com";
+    private final String WELCOME_MESSAGE = "Welcome to the bank! &#x1F44B";
     private final String FOOTER = """
             <br><br>
             <footer>
@@ -30,5 +35,28 @@ public class EmailUtil {
         Optional.ofNullable(footer).ifPresentOrElse(stringBuilder::append, () -> stringBuilder.append(FOOTER));
 
         return stringBuilder.toString();
+    }
+
+    public String getWelcomeContent(String fullName) {
+        return constructContent(
+                fullName,
+                WELCOME_MESSAGE,
+                null
+        );
+    }
+
+    public void checkEmail(String email, UserType userType) {
+        boolean isEmailInBankDomain = isEmailInBankDomain(email);
+        boolean isEmailValid = (userType == UserType.STAFF) == isEmailInBankDomain;
+
+        if (!isEmailValid) {
+            throw new BadRequestException(ResponseMessage.INVALID_EMAIL);
+        }
+    }
+
+    public boolean isEmailInBankDomain(String email) {
+        String[] emailFields = email.split("@");
+        String domain = emailFields[1];
+        return domain.equals(BANK_EMAIL_DOMAIN);
     }
 }

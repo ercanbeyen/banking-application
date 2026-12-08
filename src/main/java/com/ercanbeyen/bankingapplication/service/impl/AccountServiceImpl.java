@@ -360,7 +360,7 @@ public class AccountServiceImpl implements AccountService {
         UserDetails userDetails = UserDetailsUtil.getUserDetailsOfLoggedInUser();
 
         if (Optional.ofNullable(account.getClosedAt()).isPresent() && !UserDetailsUtil.getEPermissions(userDetails).contains(EPermission.READ_DATA)) {
-            throw new AccessDeniedException(String.format(ResponseMessage.ACCESS_DENIED, ResponseMessage.USER_CANNOT_ACCESS_TO_ACCOUNT));
+            throw new AccessDeniedException(String.format(ResponseMessage.ACCESS_DENIED, ResponseMessage.RESOURCE_FORBIDDEN));
         }
 
         log.info("User can access to the account!");

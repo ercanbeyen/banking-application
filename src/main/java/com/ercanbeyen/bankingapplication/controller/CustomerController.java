@@ -28,6 +28,7 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.validator.constraints.Range;
 import org.springframework.http.*;
+import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.parameters.P;
 import org.springframework.web.bind.annotation.*;
@@ -53,14 +54,14 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         this.emailService = emailService;
     }
 
-    @PreAuthorize("hasAuthority('READ_DATA')")
+    @PostAuthorize("hasAuthority('READ_DATA')")
     @GetMapping
     @Override
     public ResponseEntity<List<CustomerDto>> getUsers(CustomerFilteringOption filteringOption) {
         return ResponseEntity.ok(customerService.getUsers(filteringOption));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}")
     @Override
     public ResponseEntity<CustomerDto> getUser(@PathVariable("id") @P("customerId") Integer id) {
@@ -76,11 +77,12 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
                 .build();
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PreAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @PutMapping("/{id}")
     @Override
     public ResponseEntity<CustomerDto> updateUser(@PathVariable("id") @P("customerId") Integer id, @RequestBody @Valid CustomerDto request) {
-        CustomerUtil.checkRequest(request);
+        EmailUtil.checkEmail(request.getEmail(), UserType.CUSTOMER);
+        UserUtil.checkRequest(request);
         return ResponseEntity.ok(customerService.updateUser(id, request));
     }
 
@@ -92,13 +94,13 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         return ResponseEntity.ok().build();
     }
 
-    @PreAuthorize("hasAuthority('READ_DATA')")
+    @PostAuthorize("hasAuthority('READ_DATA')")
     @GetMapping("/search")
     public ResponseEntity<CustomerDto> getCustomerByNationalId(@RequestParam(value = "nationalId") String nationalId) {
         return ResponseEntity.ok(customerService.getCustomerByNationalId(nationalId));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PreAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @PostMapping("/{id}/agreements/{title}")
     public ResponseEntity<MessageResponse<String>> approveAgreement(@PathVariable("id") @P("customerId") Integer id, @PathVariable("title") String title) {
         customerService.approveAgreement(id, title);
@@ -118,19 +120,19 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         return ResponseEntity.ok(customerService.removeRegisteredRecipient(id, accountId));
     }
 
-    @PreAuthorize("#customerNationalId == authentication.principal.username")
-    @GetMapping("/{nationalId}/financial-summary")
+    @PreAuthorize("hasAuthority('READ_DATA') OR #customerNationalId == authentication.principal.username")
+    @PostAuthorize("/{nationalId}/financial-summary")
     public ResponseEntity<CustomerFinancialSummaryResponse> calculateFinancialSummary(@PathVariable("nationalId") @P("customerNationalId") String nationalId, @RequestParam("base") Currency baseCurrency) {
         return ResponseEntity.ok(customerService.calculateFinancialSummary(nationalId, baseCurrency));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/accounts")
     public ResponseEntity<List<AccountDto>> getAccounts(@PathVariable("id") @P("customerId") Integer id, AccountFilteringOption option) {
         return ResponseEntity.ok(customerService.getAccounts(id, option));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/accounts/receipt-previews")
     public ResponseEntity<List<ReceiptPreview>> getReceiptPreviews(@PathVariable("id") @P("customerId") Integer id) {
         AccountActivityFilteringRequest request = new AccountActivityFilteringRequest(null, null, null, null, null, Arrays.asList(ChannelType.values()));
@@ -147,13 +149,13 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         return ResponseEntity.ok(receiptPreviews);
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/notifications")
     public ResponseEntity<List<NotificationDto>> getNotifications(@PathVariable("id") @P("customerId") Integer id) {
         return ResponseEntity.ok(customerService.getNotifications(id));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/money-transfer-orders")
     public ResponseEntity<List<MoneyTransferOrderDto>> getMoneyTransferOrders(
             @PathVariable("id") @P("customerId") Integer id,
@@ -165,7 +167,7 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         return ResponseEntity.ok(customerService.getMoneyTransferOrders(id, fromDate, toDate, currency, paymentType));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/cash-flow-calendar")
     public ResponseEntity<CashFlowCalendarDto> getCashFlowCalendar(
             @PathVariable("id") @P("customerId") Integer id,
@@ -175,26 +177,26 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
         return ResponseEntity.ok(customerService.getCashFlowCalendar(id, year, month));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/expected-transactions")
     public ResponseEntity<List<ExpectedTransaction>> getExpectedTransactions(@PathVariable("id") @P("customerId") Integer id, @RequestParam(value = "month", required = false, defaultValue = "1") Integer month) {
         CashFlowCalendarUtil.checkMonthValueForExpectedTransactions(month);
         return ResponseEntity.ok(customerService.getExpectedTransactions(id, month));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/agreements")
     public ResponseEntity<List<CustomerAgreementDto>> getAgreements(@PathVariable("id") @P("customerId") Integer id) {
         return ResponseEntity.ok(customerService.getAgreements(id));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/registered-recipients")
     public ResponseEntity<List<RegisteredRecipient>> getRegisteredRecipients(@PathVariable("id") @P("customerId") Integer id) {
         return ResponseEntity.ok(customerService.getRegisteredRecipients(id));
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @GetMapping("/{id}/branch-orders")
     public ResponseEntity<List<BranchOrderDto>> getBranchOrders(
             @PathVariable(value = "id") @P(value = "customerId") Integer id,
@@ -222,7 +224,7 @@ public class CustomerController extends UserController<CustomerDto, CustomerFilt
                 .body(byteArrayOutputStream.toByteArray());
     }
 
-    @PreAuthorize("#customerId == authentication.principal.id")
+    @PostAuthorize("hasAuthority('READ_DATA') OR #customerId == authentication.principal.id")
     @PostMapping(value = "/{id}/financial-status/report/pdf/email")
     public ResponseEntity<MessageResponse<String>> sendFinancialStatusReportPdf(@PathVariable("id") @P("customerId") Integer id, @RequestParam("to") String email) {
         ByteArrayOutputStream byteArrayOutputStream = generateFinancialStatusReportPdf(id);

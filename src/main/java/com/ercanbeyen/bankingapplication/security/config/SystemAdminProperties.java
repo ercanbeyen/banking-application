@@ -14,6 +14,6 @@ public class SystemAdminProperties {
     private String username;
     @NotBlank(message = "Password cannot be blank!")
     private String password;
-    @NotNull(message = "Customer Id cannot be null!")
-    private int customerId;
+    @NotNull(message = "User Id cannot be null!")
+    private int userId;
 }

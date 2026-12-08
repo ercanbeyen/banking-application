@@ -7,6 +7,7 @@ import com.ercanbeyen.bankingapplication.dto.StaffDto;
 import com.ercanbeyen.bankingapplication.dto.option.StaffFilteringOption;
 import com.ercanbeyen.bankingapplication.entity.File;
 import com.ercanbeyen.bankingapplication.entity.Staff;
+import com.ercanbeyen.bankingapplication.entity.User;
 import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
 import com.ercanbeyen.bankingapplication.helper.UserHelper;
 import com.ercanbeyen.bankingapplication.mapper.StaffMapper;
@@ -88,7 +89,7 @@ public class StaffServiceImpl implements StaffService {
         staff.setEmail(request.getEmail());
         staff.setGender(request.getGender());
         staff.setBirthDate(request.getBirthDate());
-        staff.setTitle(request.getTitle());
+        staff.setTitle(request.getJobTitle());
         staff.setAddresses(request.getAddresses());
 
         Staff savedStaff = staffRepository.save(staff);
@@ -116,7 +117,29 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public void deleteProfilePhoto(Integer id) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
         userHelper.deleteProfilePhoto(findById(id));
+    }
+
+    @Override
+    public User findByEmail(String email) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
+        return staffRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ResponseMessage.NOT_FOUND,  Entity.STAFF.getValue())));
+    }
+
+    @Override
+    public StaffDto getStaffByNationalId(String nationalId) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
+
+        String entity = Entity.STAFF.getValue();
+
+        Staff staff = staffRepository.findByNationalId(nationalId)
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ResponseMessage.NOT_FOUND, entity)));
+
+        log.info(LogMessage.RESOURCE_FOUND, entity);
+
+        return staffMapper.entityToDto(staff);
     }
 
     private Staff findById(Integer id) {

@@ -1,5 +1,6 @@
 package com.ercanbeyen.bankingapplication.security.service;
 
+import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
 import com.ercanbeyen.bankingapplication.security.util.JwtUtil;
 import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
 import com.ercanbeyen.bankingapplication.security.util.UserDetailsUtil;
@@ -89,7 +90,7 @@ public class JwtService {
 
     public String extractToken(HttpServletRequest request) {
         return JwtUtil.extractToken(request)
-                .orElseThrow(() -> new ResourceNotFoundException("Token does not exist"));
+                .orElseThrow(() -> new ResourceNotFoundException(String.format(ResponseMessage.NOT_FOUND, "Token")));
     }
 
     public boolean validateToken(String token) {

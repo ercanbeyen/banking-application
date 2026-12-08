@@ -34,6 +34,5 @@ public interface CustomerService extends UserService<CustomerDto, CustomerFilter
     Double calculateNetBalance(Integer id, AccountType accountType, Currency currency);
     Customer findById(Integer id);
     Customer findByNationalId(String nationalId);
-    Customer findByEmail(String email);
     boolean existsByNationalId(String nationalId);
 }

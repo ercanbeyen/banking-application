@@ -5,6 +5,7 @@ import com.ercanbeyen.bankingapplication.service.RefreshTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
@@ -17,7 +18,7 @@ public class CustomLogoutHandler implements LogoutHandler {
     private final JwtService jwtService;
 
     @Override
-    public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+    public void logout(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, Authentication authentication) {
         String token = jwtService.extractToken(request);
         refreshTokenService.verifyExpiration(token);
 

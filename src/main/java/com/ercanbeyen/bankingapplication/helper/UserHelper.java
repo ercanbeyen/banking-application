@@ -11,7 +11,6 @@ import com.ercanbeyen.bankingapplication.entity.Customer;
 import com.ercanbeyen.bankingapplication.entity.File;
 import com.ercanbeyen.bankingapplication.entity.Staff;
 import com.ercanbeyen.bankingapplication.entity.User;
-import com.ercanbeyen.bankingapplication.exception.BadRequestException;
 import com.ercanbeyen.bankingapplication.exception.ResourceConflictException;
 import com.ercanbeyen.bankingapplication.exception.ResourceExpectationFailedException;
 import com.ercanbeyen.bankingapplication.exception.ResourceNotFoundException;
@@ -75,24 +74,27 @@ public class UserHelper {
     }
 
     public void checkUniqueness(User userInDb, UserDto request) {
-        Triplet<String, String, String> uniqueFields = new Triplet<>(request.getNationalId(), request.getPhoneNumber(), request.getEmail());
-        Predicate<User> staffPredicate = getUserPredicate(userInDb, uniqueFields);
+        String nationalId = request.getNationalId();
+        Triplet<String, String, String> uniqueFields = new Triplet<>(nationalId, request.getPhoneNumber(), request.getEmail());
+        Predicate<User> userPredicate = getUserPredicate(userInDb, uniqueFields);
 
         boolean userExists;
         Entity entity;
 
         if (request instanceof CustomerDto) {
             entity = Entity.CUSTOMER;
-            userExists = customerRepository.findAll()
+            boolean customerExists = customerRepository.findAll()
                     .stream()
-                    .anyMatch(staffPredicate);
+                    .anyMatch(userPredicate);
+            userExists = customerExists || staffRepository.existsByNationalId(nationalId);
         } else if (request instanceof StaffDto) {
             entity = Entity.STAFF;
-            userExists = staffRepository.findAll()
+            boolean staffExists = staffRepository.findAll()
                     .stream()
-                    .anyMatch(staffPredicate);
+                    .anyMatch(userPredicate);
+            userExists = staffExists || customerRepository.existsByNationalId(nationalId);
         } else {
-            throw new BadRequestException("Invalid entity!");
+            throw new ResourceConflictException("Invalid entity!");
         }
 
         if (userExists) {
@@ -100,7 +102,7 @@ public class UserHelper {
             throw new ResourceConflictException(String.format(ResponseMessage.ALREADY_EXISTS, entity.getValue()));
         }
 
-        log.info(LogMessage.RESOURCE_UNIQUE, entity);
+        log.info(LogMessage.RESOURCE_UNIQUE, entity.getValue());
     }
 
     private static Predicate<User> getUserPredicate(User userInDb, Triplet<String, String, String> uniqueFields) {

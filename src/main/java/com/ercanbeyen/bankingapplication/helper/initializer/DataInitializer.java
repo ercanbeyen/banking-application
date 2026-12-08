@@ -2,7 +2,7 @@ package com.ercanbeyen.bankingapplication.helper.initializer;
 
 import com.ercanbeyen.bankingapplication.constant.enums.*;
 import com.ercanbeyen.bankingapplication.constant.message.LogMessage;
-import com.ercanbeyen.bankingapplication.dto.CustomerDto;
+import com.ercanbeyen.bankingapplication.dto.StaffDto;
 import com.ercanbeyen.bankingapplication.dto.request.CreateRoleRequest;
 import com.ercanbeyen.bankingapplication.dto.request.RegistrationRequest;
 import com.ercanbeyen.bankingapplication.entity.Permission;
@@ -55,23 +55,24 @@ public class DataInitializer {
     }
 
     private void createSystemAdmin() {
-        CustomerDto customerDto = new CustomerDto();
-        customerDto.setName("Admin");
-        customerDto.setSurname("User");
-        customerDto.setNationalId(systemAdminProperties.getUsername());
-        customerDto.setEmail("admin@bank.com");
-        customerDto.setPhoneNumber("+905809452510");
-        customerDto.setGender(Gender.MALE);
-        customerDto.setBirthDate(LocalDate.of(1980, Month.NOVEMBER, 10));
-        customerDto.setAddresses(new ArrayList<>());
+        StaffDto staffDto = new StaffDto();
+        staffDto.setName("Admin");
+        staffDto.setSurname("User");
+        staffDto.setNationalId(systemAdminProperties.getUsername());
+        staffDto.setPhoneNumber("+905809452510");
+        staffDto.setEmail("admin@bank.com");
+        staffDto.setJobTitle("System Administrator");
+        staffDto.setGender(Gender.MALE);
+        staffDto.setBirthDate(LocalDate.of(1980, Month.NOVEMBER, 10));
+        staffDto.setAddresses(new ArrayList<>());
 
         RegistrationRequest request = new RegistrationRequest(
-                customerDto,
+                staffDto,
                 systemAdminProperties.getPassword(),
                 Set.of(ERole.ADMIN.toString())
         );
 
-        authService.registerUser(request);
-        log.warn(LogMessage.RESOURCE_CREATE_SUCCESS, Entity.CUSTOMER.getValue(), customerDto.getName());
+        authService.registerUser(request, UserType.STAFF);
+        log.warn(LogMessage.RESOURCE_CREATE_SUCCESS, Entity.STAFF.getValue(), staffDto.getName());
     }
 }

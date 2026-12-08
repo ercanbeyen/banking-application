@@ -2,19 +2,24 @@ package com.ercanbeyen.bankingapplication.dto;
 
 import com.ercanbeyen.bankingapplication.annotation.PhoneNumberRequest;
 import com.ercanbeyen.bankingapplication.constant.enums.Gender;
+import com.ercanbeyen.bankingapplication.constant.message.ResponseMessage;
 import com.ercanbeyen.bankingapplication.embeddable.Address;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.util.List;
 
+@NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @Data
-public sealed abstract class UserDto extends BaseDto permits CustomerDto, StaffDto {
+public sealed class UserDto extends BaseDto permits CustomerDto, StaffDto {
     @NotBlank(message = "Name should not be blank")
     @Size(min = 2, max = 100, message = "Length of name is not between {min} and {max}")
     String name;
@@ -26,8 +31,9 @@ public sealed abstract class UserDto extends BaseDto permits CustomerDto, StaffD
     private String nationalId;
     @PhoneNumberRequest
     private String phoneNumber;
+    private String jobTitle;
     @NotBlank(message = "Email should not be blank")
-    @Email(message = "Invalid email")
+    @Email(message = ResponseMessage.INVALID_EMAIL)
     private String email;
     @NotNull(message = "Gender should not be null")
     private Gender gender;

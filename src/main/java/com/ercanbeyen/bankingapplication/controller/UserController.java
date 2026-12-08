@@ -15,11 +15,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.parameters.P;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 
 @RequiredArgsConstructor
 public abstract class UserController<T extends UserDto, V extends UserFilteringOption> {
@@ -53,7 +55,7 @@ public abstract class UserController<T extends UserDto, V extends UserFilteringO
     }
 
     @PostMapping(value = "/{id}/photo/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<MessageResponse<String>> uploadProfilePhoto(@PathVariable("id") Integer id, @RequestParam("file") MultipartFile request, @AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<MessageResponse<String>> uploadProfilePhoto(@PathVariable("id") @P("userId") Integer id, @RequestParam("file") MultipartFile request, @AuthenticationPrincipal UserDetails userDetails) {
         checkId(id, userDetails);
         PhotoUtil.checkPhoto(request);
         userService.uploadProfilePhoto(id, request);
@@ -62,7 +64,7 @@ public abstract class UserController<T extends UserDto, V extends UserFilteringO
     }
 
     @GetMapping(value = "/{id}/photo/download", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-    public ResponseEntity<byte[]> downloadProfilePhoto(@PathVariable("id") Integer id, @AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<byte[]> downloadProfilePhoto(@PathVariable("id") @P("userId") Integer id, @AuthenticationPrincipal UserDetails userDetails) {
         checkId(id, userDetails);
 
         File file = userService.downloadProfilePhoto(id);
@@ -80,7 +82,7 @@ public abstract class UserController<T extends UserDto, V extends UserFilteringO
     }
 
     @DeleteMapping("/{id}/photo")
-    public ResponseEntity<MessageResponse<String>> deleteProfilePhoto(@PathVariable("id") Integer id, @AuthenticationPrincipal UserDetails userDetails) {
+    public ResponseEntity<MessageResponse<String>> deleteProfilePhoto(@PathVariable("id") @P("userId") Integer id, @AuthenticationPrincipal UserDetails userDetails) {
         checkId(id, userDetails);
         userService.deleteProfilePhoto(id);
         MessageResponse<String> response = new MessageResponse<>(String.format(ResponseMessage.DELETE_SUCCESS, Entity.FILE.getValue()));
@@ -90,8 +92,8 @@ public abstract class UserController<T extends UserDto, V extends UserFilteringO
     private void checkId(Integer id, UserDetails userDetails) {
         UserCredentials userCredentials = userCredentialsService.findByUsername(userDetails.getUsername());
 
-        if (!userCredentials.getId().equals(Long.valueOf(id))) {
-            throw new AccessDeniedException(String.format(ResponseMessage.ACCESS_DENIED, ResponseMessage.USER_CANNOT_ACCESS_TO_ACCOUNT));
+        if (!Objects.equals(userCredentials.getUserId(), id)) {
+            throw new AccessDeniedException(String.format(ResponseMessage.ACCESS_DENIED, ResponseMessage.RESOURCE_FORBIDDEN));
         }
     }
 }

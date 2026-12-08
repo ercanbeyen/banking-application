@@ -3,6 +3,7 @@ package com.ercanbeyen.bankingapplication.service;
 import com.ercanbeyen.bankingapplication.dto.UserDto;
 import com.ercanbeyen.bankingapplication.dto.option.UserFilteringOption;
 import com.ercanbeyen.bankingapplication.entity.File;
+import com.ercanbeyen.bankingapplication.entity.User;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -16,4 +17,5 @@ public interface UserService<T extends UserDto, V extends UserFilteringOption> {
     void uploadProfilePhoto(Integer id, MultipartFile request);
     File downloadProfilePhoto(Integer id);
     void deleteProfilePhoto(Integer id);
+    User findByEmail(String email);
 }

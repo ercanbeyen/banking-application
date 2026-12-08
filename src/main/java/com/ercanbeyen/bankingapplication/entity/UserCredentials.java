@@ -25,7 +25,6 @@ public class UserCredentials {
     private String username;
     @Getter
     @Setter
-    @Column(unique = true)
     private Integer userId;
     @Getter
     @Setter

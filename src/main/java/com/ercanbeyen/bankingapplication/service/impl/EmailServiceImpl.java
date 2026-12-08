@@ -52,7 +52,11 @@ public class EmailServiceImpl implements EmailService {
             throw new InternalServerErrorException("Failed to process file!");
         }
 
-        String content = EmailUtil.constructContent(null, "Here is your requested attachment.", null);
+        String content = EmailUtil.constructContent(
+                null,
+                "Here is your requested attachment.",
+                null
+        );
 
         executeMailSender(getFrom.apply(from), to, subject, content, file);
     }
