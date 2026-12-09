@@ -9,6 +9,7 @@ public final class ResponseMessage {
     public static final String ALREADY_EXISTS = "%s already exists";
     public static final String SUCCESS = "%s is successfully completed";
     public static final String DELETE_SUCCESS = "%s is successfully deleted";
+    public static final String UPDATE_SUCCESS = "%s is successfully updated";
     public static final String FILE_UPLOAD_APPROVAL = "The file has been uploaded to the system. It is being processed in the background...";
     public static final String FILES_UPLOAD_APPROVAL = "The files have been uploaded to the system. They are being processed in the background...";
     public static final String FILE_UPLOAD_ERROR = "Unable to upload " + Entity.FILE.getValue().toLowerCase() + "!";
@@ -24,7 +25,7 @@ public final class ResponseMessage {
     public static final String TRANSACTION_FEE_CANNOT_BE_PAYED = "Transaction fee cannot be payed";
     public static final String PASSWORD_SHOULD_BE_DIFFERENT = "New password should be different from your last " + AuthUtil.getPasswordHistoryMaxSize() + " passwords!";
     public static final String BRANCH_ORDER_IS_NOT_AVAILABLE = "The status of the " + Entity.BRANCH_ORDER.getValue() + " is not suitable for %s!";
-    public static final String BRANCH_ORDER_STATUS_UPDATE_SUCCESS = Entity.BRANCH_ORDER.getValue() + " status is successfully updated!";
+    public static final String BRANCH_ORDER_STATUS_UPDATE_SUCCESS = String.format(UPDATE_SUCCESS, Entity.BRANCH_ORDER.getValue() + " status");
     public static final String INVALID_BRANCH_ORDER_STATUS_UPDATE = "Invalid " + Entity.BRANCH_ORDER.getValue().toLowerCase() + " status update!";
     public static final String BRANCH_ORDER_STATUS_VIOLATED =  Entity.BRANCH_ORDER.getValue() + " status flow is violated!";
     public static final String UNACCEPTABLE_CHANNEL = "Unacceptable channel!";

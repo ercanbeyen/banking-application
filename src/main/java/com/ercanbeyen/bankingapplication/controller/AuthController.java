@@ -23,6 +23,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PostAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -133,8 +134,27 @@ public class AuthController {
     @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/users/{username}/roles")
     public ResponseEntity<MessageResponse<String>> updateRoles(@PathVariable("username") String username, @RequestBody @RolesRequest Set<String> roles) {
+        MessageResponse<String> response;
+        String entity = Entity.ROLE.getValue();
+
+        if (!staffService.existsByNationalId(username)) {
+            String message;
+            HttpStatus httpStatus;
+
+            if (customerService.existsByNationalId(username)) {
+                message = entity + "s of " + Entity.CUSTOMER.getValue() + " cannot be updated!";
+                httpStatus = HttpStatus.CONFLICT;
+            } else {
+                message = String.format(ResponseMessage.NOT_FOUND, Entity.STAFF.getValue());
+                httpStatus = HttpStatus.NOT_FOUND;
+            }
+
+            response = new MessageResponse<>(message);
+            return new ResponseEntity<>(response, httpStatus);
+        }
+
         authService.updateRoles(username, roles);
-        MessageResponse<String> response = new MessageResponse<>("Roles are successfully updated!");
+        response = new MessageResponse<>(Entity.ROLE.getValue()+ "s are successfully updated!");
         return ResponseEntity.ok(response);
     }
 
@@ -144,7 +164,7 @@ public class AuthController {
         AuthUtil.checkUpdatePasswordRequest(request);
         authService.updatePassword(username, request);
 
-        MessageResponse<String> response = new MessageResponse<>("Password is successfully updated!");
+        MessageResponse<String> response = new MessageResponse<>(String.format(ResponseMessage.UPDATE_SUCCESS, "Password"));
         return ResponseEntity.ok(response);
     }
 

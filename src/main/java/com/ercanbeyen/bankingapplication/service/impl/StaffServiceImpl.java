@@ -142,6 +142,12 @@ public class StaffServiceImpl implements StaffService {
         return staffMapper.entityToDto(staff);
     }
 
+    @Override
+    public boolean existsByNationalId(String nationalId) {
+        log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
+        return staffRepository.existsByNationalId(nationalId);
+    }
+
     private Staff findById(Integer id) {
         return staffRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(String.format(ResponseMessage.NOT_FOUND, Entity.STAFF.getValue())));
