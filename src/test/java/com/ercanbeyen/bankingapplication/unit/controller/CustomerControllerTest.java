@@ -60,19 +60,19 @@ class CustomerControllerTest {
 
     @Test
     @DisplayName("Happy path test: Get customers case")
-    void givenFilteringOption_whenGetEntity_thenReturnCustomerDtos() {
+    void givenFilteringOption_whenGetUsers_thenReturnCustomerDtos() {
         // given
         CustomerFilteringOption filteringOption = new CustomerFilteringOption();
         filteringOption.setBirthDate(LocalDate.of(1980, Month.NOVEMBER, 15));
 
         doReturn(customerDtos)
                 .when(customerService)
-                .getEntities(any());
+                .getUsers(any());
 
         // when
-        ResponseEntity<List<CustomerDto>> responseEntity = customerController.getEntities(filteringOption);
+        ResponseEntity<List<CustomerDto>> responseEntity = customerController.getUsers(filteringOption);
 
-        verify(customerService, times(1)).getEntities(any());
+        verify(customerService, times(1)).getUsers(any());
 
         assumeFalse(responseEntity.getBody() == null);
         assertEquals(customerDtos.size(), responseEntity.getBody().size());
@@ -81,54 +81,37 @@ class CustomerControllerTest {
 
     @Test
     @DisplayName("Happy path test: Get customer case")
-    void givenId_whenGetCustomer_thenReturnCustomerDto() {
+    void givenId_whenGetUser_thenReturnCustomerDto() {
         // given
         doReturn(customerDtos.getFirst())
                 .when(customerService)
-                .getEntity(any());
+                .getUser(any());
 
         // when
-        ResponseEntity<CustomerDto> responseEntity = customerController.getEntity(1);
+        ResponseEntity<CustomerDto> responseEntity = customerController.getUser(1);
 
         // then
-        verify(customerService, times(1)).getEntity(any());
+        verify(customerService, times(1)).getUser(any());
 
         assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
     }
 
     @Test
-    @DisplayName("Happy path test: Create customer case")
-    void givenCustomerDto_whenCreateEntity_thenReturnCustomerDto() {
-        // given
-        doReturn(customerDtos.getFirst())
-                .when(customerService)
-                .createEntity(any());
-
-        // when
-        ResponseEntity<CustomerDto> responseEntity = customerController.createEntity(customerDtos.getFirst());
-
-        // then
-        verify(customerService, times(1)).createEntity(any());
-
-        assertEquals(HttpStatus.CREATED, responseEntity.getStatusCode());
-    }
-
-    @Test
     @DisplayName("Happy path test: Update customer case")
-    void givenIdAndCustomerDto_whenUpdateEntity_thenReturnCustomerDto() {
+    void givenIdAndCustomerDto_whenUpdateUser_thenReturnCustomerDto() {
         // given
         String email = "test_updated@email.com";
         CustomerDto request = getUpdateMockCustomerDtoRequest(email);
 
         doReturn(request)
                 .when(customerService)
-                .updateEntity(anyInt(), any());
+                .updateUser(anyInt(), any());
 
         // when
-        ResponseEntity<CustomerDto> responseEntity = customerController.updateEntity(1, request);
+        ResponseEntity<CustomerDto> responseEntity = customerController.updateUser(1, request);
 
         // then
-        verify(customerService, times(1)).updateEntity(anyInt(), any());
+        verify(customerService, times(1)).updateUser(anyInt(), any());
 
         assumeFalse(responseEntity.getBody() == null);
         assertEquals(email, responseEntity.getBody().getEmail());

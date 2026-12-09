@@ -42,7 +42,7 @@ public class UserCredentialsServiceImpl implements UserCredentialsService {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         UserCredentials userCredentials = new UserCredentials();
-        userCredentials.setCustomerId(request.customerId());
+        userCredentials.setUserId(request.userId());
         userCredentials.setUsername(request.username());
 
         String password = passwordEncoder.encode(request.password());
@@ -96,7 +96,7 @@ public class UserCredentialsServiceImpl implements UserCredentialsService {
         log.info(LogMessage.ECHO, LoggingUtil.getCurrentClassName(), LoggingUtil.getCurrentMethodName());
 
         if (userCredentials.isAccountNonLocked()) {
-            log.warn("Account has not been locked!");
+            log.warn("{} has not been locked!", Entity.ACCOUNT.getValue());
             return;
         }
 

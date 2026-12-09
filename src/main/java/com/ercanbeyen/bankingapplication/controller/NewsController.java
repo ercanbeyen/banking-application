@@ -69,7 +69,11 @@ public class NewsController {
                 recipientCustomer.getEmail(),
                 subject,
                 String.format(
-                        EmailUtil.constructContent(recipientCustomer.getFullName(), body, footer),
+                        EmailUtil.constructContent(
+                                recipientCustomer.getFullName(),
+                                body,
+                                footer
+                        ),
                         newsDto.getUrl(),
                         newsDto.getTitle(),
                         senderCustomer.getFullName()

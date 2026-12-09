@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Data
 @MappedSuperclass
-public abstract sealed class BaseFilteringOption permits AccountFilteringOption, ChannelFilteringOption, CustomerFilteringOption, ExchangeFilteringOption, MoneyTransferOrderOption, TermDepositInterestRateFilteringOption {
+public abstract sealed class BaseFilteringOption permits AccountFilteringOption, ChannelFilteringOption, ExchangeFilteringOption, MoneyTransferOrderOption, TermDepositInterestRateFilteringOption, UserFilteringOption {
     @JsonFormat(pattern="yyyy-MM-dd")
     private LocalDate createdAt;
     @JsonFormat(pattern="yyyy-MM-dd")

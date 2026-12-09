@@ -25,8 +25,7 @@ public class UserCredentials {
     private String username;
     @Getter
     @Setter
-    @Column(unique = true)
-    private Integer customerId;
+    private Integer userId;
     @Getter
     @Setter
     private String password;

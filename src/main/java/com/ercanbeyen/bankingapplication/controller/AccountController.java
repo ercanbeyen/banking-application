@@ -101,7 +101,7 @@ public class AccountController extends BaseController<AccountDto, AccountFilteri
     @PreAuthorize("@accountSecurityService.isOwner(#accountId, authentication)")
     @PutMapping("/{id}")
     @Override
-    public ResponseEntity<AccountDto> updateEntity(@PathVariable("id") Integer id, @RequestBody @Valid AccountDto request) {
+    public ResponseEntity<AccountDto> updateEntity(@PathVariable("id") @P("accountId") Integer id, @RequestBody @Valid AccountDto request) {
         AccountUtil.checkRequest(request);
         return new ResponseEntity<>(accountService.updateEntity(id, request), HttpStatus.OK);
     }

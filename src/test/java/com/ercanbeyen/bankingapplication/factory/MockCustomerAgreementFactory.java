@@ -4,11 +4,11 @@ import com.ercanbeyen.bankingapplication.dto.CustomerAgreementDto;
 import com.ercanbeyen.bankingapplication.entity.Agreement;
 import com.ercanbeyen.bankingapplication.entity.Customer;
 import com.ercanbeyen.bankingapplication.entity.CustomerAgreement;
+import com.ercanbeyen.bankingapplication.util.UserUtil;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 public class MockCustomerAgreementFactory {
     public static List<CustomerAgreementDto> generateMockCustomerAgreementDtos() {
@@ -17,7 +17,7 @@ public class MockCustomerAgreementFactory {
 
         customerAgreements.forEach(customerAgreement -> {
             CustomerAgreementDto customerAgreementDto = new CustomerAgreementDto(
-                    UUID.randomUUID().toString(), customerAgreement.getCustomer().getNationalId(), customerAgreement.getAgreement().getTitle(), Instant.now());
+                    UserUtil.generateRandomUUID(), customerAgreement.getCustomer().getNationalId(), customerAgreement.getAgreement().getTitle(), Instant.now());
             customerAgreementDtos.add(customerAgreementDto);
         });
 
@@ -29,7 +29,7 @@ public class MockCustomerAgreementFactory {
         Customer customer = MockCustomerFactory.generateMockCustomers().getFirst();
 
         CustomerAgreement customerAgreement = new CustomerAgreement();
-        customerAgreement.setId(UUID.randomUUID().toString());
+        customerAgreement.setId(UserUtil.generateRandomUUID());
         customerAgreement.setAgreement(agreement);
         customerAgreement.setCustomer(customer);
         customerAgreement.setApprovedAt(Instant.now());

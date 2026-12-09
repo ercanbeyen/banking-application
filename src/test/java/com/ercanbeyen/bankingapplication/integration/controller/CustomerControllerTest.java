@@ -83,7 +83,7 @@ class CustomerControllerTest {
     private SystemAdminProperties systemAdminProperties;
 
     private static final String PHOTO_PATH = "C:\\Users\\ercanbeyen\\Photos\\Banking-App\\Source\\Test\\Resources\\";
-    private static final String REGISTER_ENDPOINT = "/api/v1/auth/register";
+    private static final String REGISTER_ENDPOINT = "/api/v1/registrations/customer";
     private static final String CUSTOMER_COLLECTION_ENDPOINT = "/api/v1/customers";
     private static final String CUSTOMER_RESOURCE_ENDPOINT = CUSTOMER_COLLECTION_ENDPOINT + "/{id}";
     private static final String PROFILE_PHOTO_UPLOAD_ENDPOINT = CUSTOMER_RESOURCE_ENDPOINT + "/photo/upload";
@@ -117,7 +117,6 @@ class CustomerControllerTest {
     static void registerRedisProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.redis.host", redisContainer::getHost);
         registry.add("spring.redis.port", redisContainer::getFirstMappedPort);
-
         redisContainer.start();
     }
 
@@ -161,7 +160,7 @@ class CustomerControllerTest {
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.OK.value())
-                .body("size()", is(1));
+                .body("size()", is(0));
     }
 
     @Test
@@ -171,20 +170,21 @@ class CustomerControllerTest {
         generateAgreement();
 
         Set<String> roles = Set.of(ERole.USER.toString());
+        List<CustomerDto> customerDtos = MockCustomerFactory.generateMockCustomerDtos();
 
-        CustomerDto customerDto = MockCustomerFactory.generateMockCustomerDtos().getFirst();
+        CustomerDto customerDto = customerDtos.getFirst();
         customerDto.setId(null);
 
         RegistrationRequest request = new RegistrationRequest(customerDto, "124578", roles);
         registerCustomer(request);
 
-        customerDto = MockCustomerFactory.generateMockCustomerDtos().get(1);
+        customerDto = customerDtos.get(1);
         customerDto.setId(null);
 
         request = new RegistrationRequest(customerDto, "235878", roles);
         registerCustomer(request);
 
-        customerDto = MockCustomerFactory.generateMockCustomerDtos().getLast();
+        customerDto = customerDtos.getLast();
         customerDto.setId(null);
 
         request = new RegistrationRequest(customerDto, "256893", roles);
@@ -215,7 +215,7 @@ class CustomerControllerTest {
         given()
                 .header(HttpHeaders.AUTHORIZATION, JwtUtil.generateAuthorizationHeaderValue(accessTokens.getFirst()))
                 .when()
-                .get(CUSTOMER_RESOURCE_ENDPOINT, 2)
+                .get(CUSTOMER_RESOURCE_ENDPOINT, 1)
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.OK.value())
@@ -248,7 +248,7 @@ class CustomerControllerTest {
                 .contentType(ContentType.JSON)
                 .body(body)
                 .when()
-                .put(CUSTOMER_RESOURCE_ENDPOINT, 2)
+                .put(CUSTOMER_RESOURCE_ENDPOINT, 1)
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.BAD_REQUEST.value())
@@ -267,7 +267,7 @@ class CustomerControllerTest {
                 .header(HttpHeaders.AUTHORIZATION, JwtUtil.generateAuthorizationHeaderValue(accessTokens.get(1)))
                 .multiPart(multiPartSpecification)
                 .when()
-                .post(PROFILE_PHOTO_UPLOAD_ENDPOINT, 3)
+                .post(PROFILE_PHOTO_UPLOAD_ENDPOINT, 2)
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.ACCEPTED.value())
@@ -286,7 +286,7 @@ class CustomerControllerTest {
                 .header(HttpHeaders.AUTHORIZATION, JwtUtil.generateAuthorizationHeaderValue(accessTokens.getFirst()))
                 .multiPart(multiPartSpecification)
                 .when()
-                .post(PROFILE_PHOTO_UPLOAD_ENDPOINT, 2)
+                .post(PROFILE_PHOTO_UPLOAD_ENDPOINT, 1)
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.EXPECTATION_FAILED.value())
@@ -296,11 +296,13 @@ class CustomerControllerTest {
     @Test
     @Order(9)
     @DisplayName("Happy path test: Download profile photo case")
-    void givenId_whenDownloadProfilePhoto_thenReturnFile() {
+    void givenId_whenDownloadProfilePhoto_thenReturnFile() throws InterruptedException {
+        Thread.sleep(3000);
+
         given()
                 .when()
                 .header(HttpHeaders.AUTHORIZATION, JwtUtil.generateAuthorizationHeaderValue(accessTokens.get(1)))
-                .get(PROFILE_PHOTO_DOWNLOAD_ENDPOINT, 3)
+                .get(PROFILE_PHOTO_DOWNLOAD_ENDPOINT, 2)
                 .then()
                 .assertThat()
                 .statusCode(HttpStatus.OK.value());
